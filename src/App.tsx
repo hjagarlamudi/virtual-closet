@@ -74,9 +74,9 @@ import {
   normalizeLocationKey,
   type LocalWeatherData,
 } from './lib/weather';
+import { pickRandomOutfit } from './lib/randomOutfit';
 import {
   ALL_OPTIONAL_CONSTRAINTS,
-  CATEGORIES,
   computeOutfitSignature,
   formatItemLabel,
   normalizeOutfitItemIds,
@@ -109,24 +109,6 @@ const SITUATION_PROMPTS: Record<SituationOption, string> = {
   formal: 'Build a refined, formal dressed-up outfit.',
   gym: 'Build a breathable, practical workout outfit.',
 };
-
-function pickRandomOutfit(
-  items: WardrobeItem[],
-  constraints: Record<Category, ConstraintState>
-): number[] {
-  const chosen: number[] = [];
-  for (const cat of CATEGORIES) {
-    const state = constraints[cat];
-    if (state === 'disabled') continue;
-    const pool = items.filter((it) => it.category === cat);
-    if (pool.length === 0) continue;
-    if (state === 'required' || (state === 'optional' && Math.random() > 0.5)) {
-      const pick = pool[Math.floor(Math.random() * pool.length)];
-      if (pick) chosen.push(pick.item_id);
-    }
-  }
-  return chosen;
-}
 
 function collectImageIds(profile: ProfileData, wardrobe: WardrobeData): string[] {
   const ids = new Set<string>();
@@ -1972,15 +1954,15 @@ export default function App() {
     setStylePreview(null);
     setBuiltFeedback(null);
     setBuiltFeedbackError(null);
-    const ids = pickRandomOutfit(wardrobe.items, outfitConstraints);
+    const ids = pickRandomOutfit(wardrobe.items, outfitConstraints, outfitSelectedIds);
     setOutfitSelectedIds(ids);
     setOutfitMeta({
       title: 'Random Combination',
       setting_mood: 'casual_day',
       selected_item_ids: ids,
-      rationale: 'Pulled from your closet honoring the active category rules.',
+      rationale: 'Pulled at random from your closet honoring the active category rules.',
     });
-  }, [wardrobe.items, outfitConstraints]);
+  }, [wardrobe.items, outfitConstraints, outfitSelectedIds]);
 
   const handleClearOutfit = useCallback(() => {
     setOutfitSelectedIds([]);
