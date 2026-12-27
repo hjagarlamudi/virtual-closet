@@ -855,144 +855,146 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
                 </div>
               </div>
 
-              {errorMsg && (
-                <p className="mt-3 shrink-0 rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
-                  {errorMsg}
-                </p>
-              )}
+              {/* Unified Scrollable Outfit Results Area */}
+              <div className="mt-3.5 flex-1 overflow-y-auto pr-1">
+                {errorMsg && (
+                  <p className="mb-3 rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
+                    {errorMsg}
+                  </p>
+                )}
 
-              {/* Selected Items Header */}
-              <div className="mt-4 flex shrink-0 flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base font-semibold text-primary">
+                {/* Selected Items Title + Actions Row, then Full-Width Rationale */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="min-w-0 flex-1 text-base font-semibold text-primary">
                     {generatedMeta?.title || 'Selected Items'}
                   </h2>
-                  {generatedMeta?.rationale && (
-                    <p className="mt-0.5 text-xs leading-relaxed text-secondary">
-                      {generatedMeta.rationale}
-                    </p>
+                  {selectedItems.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={openSaveCurrentModal}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:border-accent hover:text-accent cursor-pointer md:min-h-[32px]"
+                      >
+                        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Save Outfit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onAskBuiltFeedback}
+                        disabled={builtFeedbackLoading}
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:border-accent disabled:opacity-60 cursor-pointer md:min-h-[32px]"
+                      >
+                        {builtFeedbackLoading ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        <span>{builtFeedbackLoading ? 'Reviewing...' : 'Ask AI for feedback'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onClearOutfit}
+                        className="inline-flex min-h-[38px] items-center px-2 text-xs font-medium text-muted hover:text-primary whitespace-nowrap cursor-pointer md:min-h-[32px]"
+                      >
+                        Clear
+                      </button>
+                    </div>
                   )}
                 </div>
-                {selectedItems.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={openSaveCurrentModal}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:border-accent hover:text-accent cursor-pointer md:min-h-[32px]"
-                    >
-                      <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Save Outfit</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onAskBuiltFeedback}
-                      disabled={builtFeedbackLoading}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent transition-colors hover:border-accent disabled:opacity-60 cursor-pointer md:min-h-[32px]"
-                    >
-                      {builtFeedbackLoading ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      ) : (
-                        <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
-                      <span>{builtFeedbackLoading ? 'Reviewing...' : 'Ask AI for feedback'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onClearOutfit}
-                      className="inline-flex min-h-[38px] items-center px-2 text-xs font-medium text-muted hover:text-primary whitespace-nowrap cursor-pointer md:min-h-[32px]"
-                    >
-                      Clear
-                    </button>
-                  </div>
+
+                {generatedMeta?.rationale && (
+                  <p className="mt-1.5 text-xs leading-relaxed text-secondary">
+                    {generatedMeta.rationale}
+                  </p>
                 )}
-              </div>
 
-              {builtFeedbackError && (
-                <p className="mt-2.5 shrink-0 rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
-                  {builtFeedbackError}
-                </p>
-              )}
+                {builtFeedbackError && (
+                  <p className="mt-2.5 rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
+                    {builtFeedbackError}
+                  </p>
+                )}
 
-              {builtFeedback && (
-                <div className="mt-2.5 shrink-0 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-2.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>AI Outfit Feedback</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={onClearBuiltFeedback}
-                      aria-label="Dismiss AI feedback"
-                      className="rounded p-0.5 text-muted hover:text-primary cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-primary">{builtFeedback}</p>
-                </div>
-              )}
-
-              {/* Scrollable Selected Wardrobe Grid */}
-              <div className="mt-3 flex-1 overflow-y-auto pr-1">
-                {selectedItems.length === 0 ? (
-                  <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-strong bg-recessed px-6 py-10 text-center">
-                    <p className="text-sm font-medium text-primary">
-                      {wardrobe.items.length === 0
-                        ? 'Your closet is empty'
-                        : generatingOutfit
-                          ? 'Picking matching pieces from your closet...'
-                          : 'No outfit selected yet'}
-                    </p>
-                    <p className="mt-1 max-w-[36ch] text-xs text-muted">
-                      {wardrobe.items.length === 0
-                        ? 'Add a few pieces in Closet first to build outfits and styling previews.'
-                        : 'Generate with AI, pick pieces with Build Manually, or press Random.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {selectedItems.map((item) => (
-                      <div
-                        key={item.item_id}
-                        className="group relative flex flex-col overflow-hidden rounded-lg border border-subtle bg-recessed"
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onSelectedIdsChange(selectedIds.filter((id) => id !== item.item_id))
-                          }
-                          aria-label={`Remove ${formatItemLabel(item)}`}
-                          className="absolute top-1 right-1 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface/90 text-secondary opacity-90 shadow-sm transition-colors hover:bg-surface hover:text-danger-text cursor-pointer md:top-1.5 md:right-1.5 md:h-7 md:w-7"
-                        >
-                          <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                        </button>
-                        <GarmentThumbnail
-                          src={item.image_file_id ? images[item.image_file_id] ?? null : null}
-                          version={
-                            item.image_file_id
-                              ? imageVersions[item.image_file_id] ?? imageCacheBustVersion
-                              : imageCacheBustVersion
-                          }
-                          alt={formatItemLabel(item)}
-                          category={item.category}
-                          subType={item.subcategory}
-                          colorFamily={item.color_family}
-                          className="aspect-[3/4] w-full"
-                        />
-                        <div className="px-2.5 py-2">
-                          <span className="line-clamp-2 text-xs font-medium leading-snug text-primary">
-                            {formatItemLabel(item)}
-                          </span>
-                        </div>
+                {builtFeedback && (
+                  <div className="mt-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-accent">
+                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>AI Outfit Feedback</span>
                       </div>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={onClearBuiltFeedback}
+                        aria-label="Dismiss AI feedback"
+                        className="rounded p-0.5 text-muted hover:text-primary cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-primary">{builtFeedback}</p>
                   </div>
                 )}
 
-                {generatedMeta?.missing_note && (
-                  <p className="mt-3 text-xs text-muted">Note: {generatedMeta.missing_note}</p>
-                )}
+                {/* Selected Wardrobe Grid */}
+                <div className="mt-3">
+                  {selectedItems.length === 0 ? (
+                    <div className="flex h-full min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-strong bg-recessed px-6 py-10 text-center">
+                      <p className="text-sm font-medium text-primary">
+                        {wardrobe.items.length === 0
+                          ? 'Your closet is empty'
+                          : generatingOutfit
+                            ? 'Picking matching pieces from your closet...'
+                            : 'No outfit selected yet'}
+                      </p>
+                      <p className="mt-1 max-w-[36ch] text-xs text-muted">
+                        {wardrobe.items.length === 0
+                          ? 'Add a few pieces in Closet first to build outfits and styling previews.'
+                          : 'Generate with AI, pick pieces with Manual, or press Random.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                      {selectedItems.map((item) => (
+                        <div
+                          key={item.item_id}
+                          className="group relative flex flex-col overflow-hidden rounded-lg border border-subtle bg-recessed"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onSelectedIdsChange(selectedIds.filter((id) => id !== item.item_id))
+                            }
+                            aria-label={`Remove ${formatItemLabel(item)}`}
+                            className="absolute top-1 right-1 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface/90 text-secondary opacity-90 shadow-sm transition-colors hover:bg-surface hover:text-danger-text cursor-pointer md:top-1.5 md:right-1.5 md:h-7 md:w-7"
+                          >
+                            <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                          </button>
+                          <GarmentThumbnail
+                            src={item.image_file_id ? images[item.image_file_id] ?? null : null}
+                            version={
+                              item.image_file_id
+                                ? imageVersions[item.image_file_id] ?? imageCacheBustVersion
+                                : imageCacheBustVersion
+                            }
+                            alt={formatItemLabel(item)}
+                            category={item.category}
+                            subType={item.subcategory}
+                            colorFamily={item.color_family}
+                            className="aspect-[3/4] w-full"
+                          />
+                          <div className="px-2.5 py-2">
+                            <span className="line-clamp-2 text-xs font-medium leading-snug text-primary">
+                              {formatItemLabel(item)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {generatedMeta?.missing_note && (
+                    <p className="mt-3 text-xs text-muted">Note: {generatedMeta.missing_note}</p>
+                  )}
+                </div>
               </div>
             </div>
           ) : page === 1 ? (
