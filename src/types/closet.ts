@@ -112,6 +112,151 @@ export interface SizingTargets {
   shoe_size: string | null;
 }
 
+export interface StyleProfile {
+  age: number | null;
+  gender: string;
+  city: string;
+  state: string;
+  skinTone: string;
+  stylePreferences: string;
+}
+
+export const DEFAULT_STYLE_PROFILE: StyleProfile = {
+  age: null,
+  gender: '',
+  city: '',
+  state: '',
+  skinTone: '',
+  stylePreferences: '',
+};
+
+export function normalizeStyleProfile(raw: unknown): StyleProfile {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_STYLE_PROFILE };
+  }
+  const r = raw as Record<string, unknown>;
+  const ageRaw = r.age;
+  let age: number | null = null;
+  if (typeof ageRaw === 'number' && Number.isFinite(ageRaw)) {
+    age = ageRaw;
+  } else if (typeof ageRaw === 'string' && ageRaw.trim() !== '') {
+    const parsed = Number(ageRaw.trim());
+    if (Number.isFinite(parsed)) age = parsed;
+  }
+
+  return {
+    age,
+    gender: typeof r.gender === 'string' ? r.gender.trim() : '',
+    city: typeof r.city === 'string' ? r.city.trim() : '',
+    state: typeof r.state === 'string' ? r.state.trim() : '',
+    skinTone:
+      typeof r.skinTone === 'string'
+        ? r.skinTone.trim()
+        : typeof r.skin_tone === 'string'
+          ? r.skin_tone.trim()
+          : '',
+    stylePreferences:
+      typeof r.stylePreferences === 'string'
+        ? r.stylePreferences.trim()
+        : typeof r.style_preferences === 'string'
+          ? r.style_preferences.trim()
+          : '',
+  };
+}
+
+export interface SavedOutfit {
+  id: string;
+  name: string;
+  occasion?: string;
+  note?: string;
+  itemIds: number[];
+  signature: string;
+  aiFeedback?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function normalizeOutfitItemIds(itemIds: unknown): number[] {
+  if (!Array.isArray(itemIds)) return [];
+  const seen = new Set<number>();
+  const clean: number[] = [];
+  for (const raw of itemIds) {
+    const num = Number(raw);
+    if (Number.isInteger(num) && num > 0 && !seen.has(num)) {
+      seen.add(num);
+      clean.push(num);
+    }
+  }
+  return clean;
+}
+
+export function computeOutfitSignature(itemIds: number[]): string {
+  return normalizeOutfitItemIds(itemIds)
+    .sort((a, b) => a - b)
+    .join('|');
+}
+
+export function normalizeSavedOutfits(raw: unknown): SavedOutfit[] {
+  if (!Array.isArray(raw)) return [];
+  const nowIso = new Date().toISOString();
+  const out: SavedOutfit[] = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const entry = raw[i];
+    if (!entry || typeof entry !== 'object') continue;
+    const r = entry as Record<string, unknown>;
+    const itemIds = normalizeOutfitItemIds(r.itemIds ?? r.item_ids);
+    const id =
+      typeof r.id === 'string' && r.id.trim()
+        ? r.id.trim()
+        : `outfit_${i + 1}_${Date.now()}`;
+    const name =
+      typeof r.name === 'string' && r.name.trim()
+        ? r.name.trim()
+        : 'Untitled Outfit';
+    const occasion =
+      typeof r.occasion === 'string' && r.occasion.trim() ? r.occasion.trim() : undefined;
+    const note =
+      typeof r.note === 'string' && r.note.trim()
+        ? r.note.trim()
+        : typeof r.notes === 'string' && r.notes.trim()
+          ? r.notes.trim()
+          : undefined;
+    const aiFeedback =
+      typeof r.aiFeedback === 'string' && r.aiFeedback.trim()
+        ? r.aiFeedback.trim()
+        : typeof r.ai_feedback === 'string' && r.ai_feedback.trim()
+          ? r.ai_feedback.trim()
+          : undefined;
+    const createdAt =
+      typeof r.createdAt === 'string' && r.createdAt.trim()
+        ? r.createdAt
+        : typeof r.created_at === 'string' && r.created_at.trim()
+          ? r.created_at
+          : nowIso;
+    const updatedAt =
+      typeof r.updatedAt === 'string' && r.updatedAt.trim()
+        ? r.updatedAt
+        : typeof r.updated_at === 'string' && r.updated_at.trim()
+          ? r.updated_at
+          : createdAt;
+
+    out.push({
+      id,
+      name,
+      ...(occasion ? { occasion } : {}),
+      ...(note ? { note } : {}),
+      itemIds,
+      signature: computeOutfitSignature(itemIds),
+      ...(aiFeedback ? { aiFeedback } : {}),
+      createdAt,
+      updatedAt,
+    });
+  }
+
+  return out;
+}
+
 export interface ProfileData {
   schema_version: '1.0';
   updated_at: string;
@@ -121,6 +266,8 @@ export interface ProfileData {
   };
   body: ProfileBody;
   sizing_targets: SizingTargets;
+  style_profile: StyleProfile;
+  savedOutfits: SavedOutfit[];
   reference_images: {
     front_file_id: string | null;
     side_file_id: string | null;

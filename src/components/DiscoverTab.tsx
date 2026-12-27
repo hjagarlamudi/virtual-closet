@@ -38,16 +38,16 @@ export interface DiscoverImageAttachment {
 
 const VERDICT_STYLES: Record<BuyCheckVerdict['verdict'], { badge: string; border: string }> = {
   Buy: {
-    badge: 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6]',
-    border: 'border-[#ABEFC6]',
+    badge: 'bg-success-bg text-success-text border-success-border',
+    border: 'border-success-border',
   },
   Maybe: {
-    badge: 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]',
-    border: 'border-[#FEDF89]',
+    badge: 'bg-warning-bg text-warning-text border-warning-border',
+    border: 'border-warning-border',
   },
   Skip: {
-    badge: 'bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]',
-    border: 'border-[#FECDCA]',
+    badge: 'bg-danger-bg text-danger-text border-danger-border',
+    border: 'border-danger-border',
   },
 };
 
@@ -214,13 +214,13 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
       {(attachment || attachError) && (
         <div className="mb-1.5 flex items-center gap-2 px-1">
           {attachment && (
-            <div className="inline-flex items-center gap-2 rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] p-1 pr-2">
+            <div className="inline-flex items-center gap-2 rounded-lg border border-subtle bg-recessed p-1 pr-2">
               <img
                 src={attachment.dataUrl}
                 alt="Attached item to check"
                 className="h-9 w-9 rounded-md object-cover"
               />
-              <span className="text-xs font-medium text-[#4E4A43]">Photo attached</span>
+              <span className="text-xs font-medium text-secondary">Photo attached</span>
               <button
                 type="button"
                 onClick={() => {
@@ -228,13 +228,13 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
                   setAttachError(null);
                 }}
                 aria-label="Remove attached photo"
-                className="flex h-6 w-6 items-center justify-center rounded-md text-[#78736A] hover:bg-[#EAE5DC] hover:text-[#222222] cursor-pointer"
+                className="flex h-6 w-6 items-center justify-center rounded-md text-muted hover:bg-surface-hover hover:text-primary cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
-          {attachError && <p className="text-xs text-[#B42318]">{attachError}</p>}
+          {attachError && <p className="text-xs text-danger-text">{attachError}</p>}
         </div>
       )}
 
@@ -263,7 +263,7 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
             aria-label="Take a photo or upload from gallery"
             aria-expanded={photoMenuOpen}
             aria-haspopup="menu"
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] text-[#5F5B53] transition-colors hover:border-[#222222] hover:text-[#222222] disabled:opacity-50 cursor-pointer md:min-h-[36px] md:min-w-[36px]"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-subtle bg-recessed text-secondary transition-colors hover:border-primary hover:text-primary disabled:opacity-50 cursor-pointer md:min-h-[36px] md:min-w-[36px]"
           >
             {attaching ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -276,7 +276,7 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
             <div
               role="menu"
               aria-label="Photo upload options"
-              className="absolute bottom-full left-0 z-30 mb-2 w-48 overflow-hidden rounded-xl border border-[#E5E1D8] bg-white p-1.5 shadow-lg"
+              className="absolute bottom-full left-0 z-30 mb-2 w-48 overflow-hidden rounded-xl border border-subtle bg-surface p-1.5 shadow-lg"
             >
               <button
                 type="button"
@@ -285,9 +285,9 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
                   setPhotoMenuOpen(false);
                   cameraInputRef.current?.click();
                 }}
-                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#222222] transition-colors hover:bg-[#F7F5F0] cursor-pointer md:min-h-[36px]"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-primary transition-colors hover:bg-surface-hover cursor-pointer md:min-h-[36px]"
               >
-                <Camera className="h-4 w-4 shrink-0 text-[#5F5B53]" aria-hidden="true" />
+                <Camera className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
                 Take Photo
               </button>
               <button
@@ -297,9 +297,9 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
                   setPhotoMenuOpen(false);
                   galleryInputRef.current?.click();
                 }}
-                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#222222] transition-colors hover:bg-[#F7F5F0] cursor-pointer md:min-h-[36px]"
+                className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-primary transition-colors hover:bg-surface-hover cursor-pointer md:min-h-[36px]"
               >
-                <ImagePlus className="h-4 w-4 shrink-0 text-[#5F5B53]" aria-hidden="true" />
+                <ImagePlus className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
                 Upload from Gallery
               </button>
             </div>
@@ -320,21 +320,21 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
               ? 'Optional note: "worth $40?" or "find cheaper alternatives"'
               : 'Ask for ideas, or snap/paste a photo to check before buying'
           }
-          className="min-h-[44px] min-w-[140px] flex-1 rounded-lg bg-transparent px-2 text-sm text-[#222222] placeholder:text-[#8F897F] outline-none md:min-h-[38px]"
+          className="min-h-[44px] min-w-[140px] flex-1 rounded-lg bg-transparent px-2 text-sm text-primary placeholder:text-muted outline-none md:min-h-[38px]"
         />
         {messagesCount > 0 && (
-          <div className="order-3 flex w-full items-center justify-end gap-2 border-t border-[#EFEBE3] pt-1.5 sm:order-none sm:w-auto sm:border-t-0 sm:pt-0">
+          <div className="order-3 flex w-full items-center justify-end gap-2 border-t border-subtle pt-1.5 sm:order-none sm:w-auto sm:border-t-0 sm:pt-0">
             <button
               type="button"
               onClick={onClearChat}
-              className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-medium text-[#1E4E79] hover:underline whitespace-nowrap cursor-pointer md:min-h-0"
+              className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs font-medium text-accent hover:underline whitespace-nowrap cursor-pointer md:min-h-0"
             >
               Reset
             </button>
             <button
               type="button"
               onClick={onToggleChat}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-[#5F5B53] hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer md:min-h-[36px]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-medium text-secondary hover:bg-surface-hover hover:text-primary cursor-pointer md:min-h-[36px]"
               aria-expanded={chatOpen}
             >
               {chatOpen ? (
@@ -354,7 +354,7 @@ const DiscoverPromptForm = memo(function DiscoverPromptForm({
         <button
           type="submit"
           disabled={loading || attaching || (!draftQuery.trim() && !attachment)}
-          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg bg-[#222222] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#3A3A3A] disabled:bg-[#C8C3B8] whitespace-nowrap cursor-pointer md:min-h-[38px]"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg bg-btn-primary px-4 py-1.5 text-xs font-medium text-btn-primary-text transition-colors hover:bg-btn-primary-hover disabled:bg-disabled whitespace-nowrap cursor-pointer md:min-h-[38px]"
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -388,11 +388,11 @@ const RecommendationCard = memo(function RecommendationCard({
   const amazonUrl = `https://www.amazon.com/s?k=${encodeURIComponent(rec.search_query)}`;
 
   return (
-    <article className="flex flex-col rounded-xl border border-[#E5E1D8] bg-white p-3 md:p-4">
+    <article className="flex flex-col rounded-xl border border-subtle bg-surface p-3 md:p-4">
       <div className="flex items-start gap-3 md:gap-3.5">
         <div
           onClick={() => setExpanded((e) => !e)}
-          className={`shrink-0 overflow-hidden rounded-lg border border-[#EAE5DC] transition-all md:h-24 md:w-20 md:cursor-auto cursor-pointer ${
+          className={`shrink-0 overflow-hidden rounded-lg border border-subtle transition-all md:h-24 md:w-20 md:cursor-auto cursor-pointer ${
             expanded ? 'h-20 w-16' : 'h-14 w-11'
           }`}
         >
@@ -414,9 +414,9 @@ const RecommendationCard = memo(function RecommendationCard({
               onClick={() => setExpanded((e) => !e)}
               className="min-w-0 flex-1 text-left cursor-pointer md:pointer-events-none"
             >
-              <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#5F5B53]">
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-secondary">
                 <span
-                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/10"
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-primary/15"
                   style={{ backgroundColor: COLOR_SWATCHES[rec.color_family] }}
                   aria-hidden="true"
                 />
@@ -429,7 +429,7 @@ const RecommendationCard = memo(function RecommendationCard({
                 )}
               </p>
               <h3
-                className={`mt-0.5 font-display text-base font-medium leading-snug text-[#222222] md:mt-1 md:text-lg ${
+                className={`mt-0.5 font-display text-base font-medium leading-snug text-primary md:mt-1 md:text-lg ${
                   expanded ? '' : 'line-clamp-1 md:line-clamp-none'
                 }`}
               >
@@ -443,7 +443,7 @@ const RecommendationCard = memo(function RecommendationCard({
                 onClick={() => setExpanded((e) => !e)}
                 aria-expanded={expanded}
                 aria-label={expanded ? `Collapse details for ${rec.label}` : `Expand details for ${rec.label}`}
-                className="flex h-11 w-10 items-center justify-center rounded-lg text-[#5F5B53] transition-colors hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer md:hidden"
+                className="flex h-11 w-10 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-surface-hover hover:text-primary cursor-pointer md:hidden"
               >
                 {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
@@ -452,30 +452,30 @@ const RecommendationCard = memo(function RecommendationCard({
                 onClick={() => onDismiss(rec, source)}
                 title="Dismiss recommendation"
                 aria-label={`Dismiss ${rec.label}`}
-                className="flex h-11 w-10 items-center justify-center rounded-lg text-[#78736A] transition-colors hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer md:h-8 md:w-8"
+                className="flex h-11 w-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-hover hover:text-primary cursor-pointer md:h-8 md:w-8"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <p className={`mt-1.5 text-sm leading-relaxed text-[#4E4A43] ${expanded ? 'block' : 'hidden md:block'}`}>
+          <p className={`mt-1.5 text-sm leading-relaxed text-secondary ${expanded ? 'block' : 'hidden md:block'}`}>
             {rec.gap_reason}
           </p>
         </div>
       </div>
 
       <div className={expanded ? 'block' : 'hidden md:block'}>
-        <dl className="mt-3.5 grid grid-cols-2 gap-3 border-t border-[#EFEBE3] pt-3 text-xs">
+        <dl className="mt-3.5 grid grid-cols-2 gap-3 border-t border-subtle pt-3 text-xs">
           <div>
-            <dt className="text-[#78736A]">Recommended Size</dt>
-            <dd className="mt-0.5 font-medium font-mono-tabular text-[#222222]">
+            <dt className="text-muted">Recommended Size</dt>
+            <dd className="mt-0.5 font-medium font-mono-tabular text-primary">
               {rec.recommended_size}
             </dd>
           </div>
           <div>
-            <dt className="text-[#78736A]">Target Material</dt>
-            <dd className="mt-0.5 font-medium text-[#222222]">{rec.recommended_material}</dd>
+            <dt className="text-muted">Target Material</dt>
+            <dd className="mt-0.5 font-medium text-primary">{rec.recommended_material}</dd>
           </div>
         </dl>
 
@@ -486,8 +486,8 @@ const RecommendationCard = memo(function RecommendationCard({
             title={saved ? 'Click to remove from wishlist' : 'Save to wishlist'}
             className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer md:min-h-[38px] ${
               saved
-                ? 'border border-[#D5CFC2] bg-[#EFECE5] text-[#222222] hover:border-[#B42318]/40 hover:bg-[#FEF3F2] hover:text-[#B42318]'
-                : 'bg-[#1E4E79] text-white hover:bg-[#173E61]'
+                ? 'border border-strong bg-track text-primary hover:border-danger/40 hover:bg-danger-bg hover:text-danger-text'
+                : 'bg-accent text-accent-text hover:bg-accent-hover'
             }`}
           >
             <Bookmark
@@ -502,7 +502,7 @@ const RecommendationCard = memo(function RecommendationCard({
             href={googleShopUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[#D5CFC2] bg-white px-3 py-1.5 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] whitespace-nowrap md:min-h-[38px]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-strong bg-surface px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:border-primary whitespace-nowrap md:min-h-[38px]"
           >
             Google
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -511,7 +511,7 @@ const RecommendationCard = memo(function RecommendationCard({
             href={amazonUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-[#D5CFC2] bg-white px-3 py-1.5 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] whitespace-nowrap md:min-h-[38px]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg border border-strong bg-surface px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:border-primary whitespace-nowrap md:min-h-[38px]"
           >
             Amazon
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -544,11 +544,11 @@ const WishlistCard = memo(function WishlistCard({
   const amazonUrl = `https://www.amazon.com/s?k=${encodeURIComponent(item.search_query)}`;
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-[#E5E1D8] bg-white p-3 md:flex-row md:items-center md:gap-4 md:px-4 md:py-3">
+    <article className="flex flex-col gap-3 rounded-xl border border-subtle bg-surface p-3 md:flex-row md:items-center md:gap-4 md:px-4 md:py-3">
       {/* Desktop Rank + Reorder */}
       <div className="hidden shrink-0 items-center gap-1.5 md:flex">
         {showRanking && (
-          <span className="w-8 font-mono-tabular text-base font-medium text-[#1E4E79]">
+          <span className="w-8 font-mono-tabular text-base font-medium text-accent">
             #{idx + 1}
           </span>
         )}
@@ -558,7 +558,7 @@ const WishlistCard = memo(function WishlistCard({
             disabled={idx === 0}
             onClick={() => onMove(idx, -1)}
             aria-label={`Move ${item.label} up`}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#5F5B53] hover:bg-[#F1EDE5] hover:text-[#222222] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+            className="flex h-6 w-6 items-center justify-center rounded text-secondary hover:bg-surface-hover hover:text-primary disabled:opacity-25 cursor-pointer disabled:cursor-default"
           >
             <ArrowUp className="h-3.5 w-3.5" />
           </button>
@@ -567,7 +567,7 @@ const WishlistCard = memo(function WishlistCard({
             disabled={idx === total - 1}
             onClick={() => onMove(idx, 1)}
             aria-label={`Move ${item.label} down`}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#5F5B53] hover:bg-[#F1EDE5] hover:text-[#222222] disabled:opacity-25 cursor-pointer disabled:cursor-default"
+            className="flex h-6 w-6 items-center justify-center rounded text-secondary hover:bg-surface-hover hover:text-primary disabled:opacity-25 cursor-pointer disabled:cursor-default"
           >
             <ArrowDown className="h-3.5 w-3.5" />
           </button>
@@ -578,7 +578,7 @@ const WishlistCard = memo(function WishlistCard({
       <div className="flex min-w-0 flex-1 items-start gap-3 md:items-center md:gap-4">
         <div
           onClick={() => setExpanded((e) => !e)}
-          className={`shrink-0 overflow-hidden rounded-lg border border-[#EAE5DC] transition-all cursor-pointer md:h-16 md:w-13 md:rounded-md md:cursor-auto ${
+          className={`shrink-0 overflow-hidden rounded-lg border border-subtle transition-all cursor-pointer md:h-16 md:w-13 md:rounded-md md:cursor-auto ${
             expanded ? 'h-20 w-16' : 'h-14 w-11'
           }`}
         >
@@ -600,14 +600,14 @@ const WishlistCard = memo(function WishlistCard({
               onClick={() => setExpanded((e) => !e)}
               className="min-w-0 flex-1 text-left cursor-pointer md:pointer-events-none"
             >
-              <p className="flex flex-wrap items-center gap-1.5 text-xs text-[#5F5B53] md:hidden">
+              <p className="flex flex-wrap items-center gap-1.5 text-xs text-secondary md:hidden">
                 {showRanking && (
-                  <span className="font-mono-tabular font-medium text-[#1E4E79]">
+                  <span className="font-mono-tabular font-medium text-accent">
                     #{idx + 1}
                   </span>
                 )}
                 <span
-                  className="inline-block h-2 w-2 shrink-0 rounded-full border border-black/10"
+                  className="inline-block h-2 w-2 shrink-0 rounded-full border border-primary/15"
                   style={{ backgroundColor: COLOR_SWATCHES[item.color_family] }}
                   aria-hidden="true"
                 />
@@ -622,22 +622,22 @@ const WishlistCard = memo(function WishlistCard({
 
               <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <h2
-                  className={`mt-0.5 font-display text-base font-medium leading-snug text-[#222222] md:mt-0 ${
+                  className={`mt-0.5 font-display text-base font-medium leading-snug text-primary md:mt-0 ${
                     expanded ? '' : 'line-clamp-1 md:line-clamp-none'
                   }`}
                 >
                   {item.label}
                 </h2>
-                <span className="hidden items-center gap-1.5 text-xs text-[#5F5B53] md:inline-flex">
+                <span className="hidden items-center gap-1.5 text-xs text-secondary md:inline-flex">
                   <span
-                    className="inline-block h-2 w-2 rounded-full border border-black/10"
+                    className="inline-block h-2 w-2 rounded-full border border-primary/15"
                     style={{ backgroundColor: COLOR_SWATCHES[item.color_family] }}
                     aria-hidden="true"
                   />
                   {formatCategoryPath(item.category, item.sub_type)}
                 </span>
                 {item.est_budget && (
-                  <span className="hidden text-xs font-mono-tabular text-[#5F5B53] md:inline">
+                  <span className="hidden text-xs font-mono-tabular text-secondary md:inline">
                     {item.est_budget}
                   </span>
                 )}
@@ -650,7 +650,7 @@ const WishlistCard = memo(function WishlistCard({
                 onClick={() => setExpanded((e) => !e)}
                 aria-expanded={expanded}
                 aria-label={expanded ? `Collapse details for ${item.label}` : `Expand details for ${item.label}`}
-                className="flex h-11 w-10 items-center justify-center rounded-lg text-[#5F5B53] transition-colors hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer"
+                className="flex h-11 w-10 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-surface-hover hover:text-primary cursor-pointer"
               >
                 {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
@@ -659,7 +659,7 @@ const WishlistCard = memo(function WishlistCard({
                 onClick={() => onRemove(item.id)}
                 title="Remove from wishlist"
                 aria-label={`Remove ${item.label} from wishlist`}
-                className="flex h-11 w-10 items-center justify-center rounded-lg text-[#78736A] hover:bg-[#FEF3F2] hover:text-[#B42318] cursor-pointer"
+                className="flex h-11 w-10 items-center justify-center rounded-lg text-muted hover:bg-danger-bg hover:text-danger-text cursor-pointer"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -667,9 +667,9 @@ const WishlistCard = memo(function WishlistCard({
           </div>
 
           <div className={expanded ? 'mt-1.5 block md:mt-0.5' : 'hidden md:mt-0.5 md:block'}>
-            <p className="text-xs leading-relaxed text-[#4E4A43] md:truncate">{item.gap_reason}</p>
-            <p className="mt-1 text-[11px] text-[#78736A] md:mt-0.5">
-              Size <span className="font-mono-tabular text-[#222222]">{item.recommended_size}</span>
+            <p className="text-xs leading-relaxed text-secondary md:truncate">{item.gap_reason}</p>
+            <p className="mt-1 text-[11px] text-muted md:mt-0.5">
+              Size <span className="font-mono-tabular text-primary">{item.recommended_size}</span>
               <span className="mx-1.5" aria-hidden="true">·</span>
               {item.recommended_material}
             </p>
@@ -679,7 +679,7 @@ const WishlistCard = memo(function WishlistCard({
 
       {/* Actions (expanded on mobile, always inline on desktop) */}
       <div
-        className={`shrink-0 items-center gap-1.5 border-t border-[#EFEBE3] pt-2.5 md:flex md:border-t-0 md:pt-0 ${
+        className={`shrink-0 items-center gap-1.5 border-t border-subtle pt-2.5 md:flex md:border-t-0 md:pt-0 ${
           expanded ? 'flex flex-wrap justify-between' : 'hidden md:flex'
         }`}
       >
@@ -689,7 +689,7 @@ const WishlistCard = memo(function WishlistCard({
             disabled={idx === 0}
             onClick={() => onMove(idx, -1)}
             aria-label={`Move ${item.label} up`}
-            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] text-[#5F5B53] hover:bg-[#F1EDE5] hover:text-[#222222] disabled:opacity-30 cursor-pointer disabled:cursor-default"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-subtle bg-recessed text-secondary hover:bg-surface-hover hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
           >
             <ArrowUp className="h-4 w-4" />
           </button>
@@ -698,7 +698,7 @@ const WishlistCard = memo(function WishlistCard({
             disabled={idx === total - 1}
             onClick={() => onMove(idx, 1)}
             aria-label={`Move ${item.label} down`}
-            className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] text-[#5F5B53] hover:bg-[#F1EDE5] hover:text-[#222222] disabled:opacity-30 cursor-pointer disabled:cursor-default"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-subtle bg-recessed text-secondary hover:bg-surface-hover hover:text-primary disabled:opacity-30 cursor-pointer disabled:cursor-default"
           >
             <ArrowDown className="h-4 w-4" />
           </button>
@@ -709,7 +709,7 @@ const WishlistCard = memo(function WishlistCard({
             href={googleShopUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-[#222222] px-3 text-xs font-medium text-white hover:bg-[#3A3A3A] whitespace-nowrap md:min-h-[34px]"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-btn-primary px-3 text-xs font-medium text-btn-primary-text hover:bg-btn-primary-hover whitespace-nowrap md:min-h-[34px]"
           >
             Google
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -718,7 +718,7 @@ const WishlistCard = memo(function WishlistCard({
             href={amazonUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[#D5CFC2] bg-white px-3 text-xs font-medium text-[#222222] hover:border-[#222222] whitespace-nowrap md:min-h-[34px]"
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-strong bg-surface px-3 text-xs font-medium text-primary hover:border-primary whitespace-nowrap md:min-h-[34px]"
           >
             Amazon
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -728,7 +728,7 @@ const WishlistCard = memo(function WishlistCard({
             onClick={() => onRemove(item.id)}
             title="Remove from wishlist"
             aria-label={`Remove ${item.label} from wishlist`}
-            className="hidden h-[34px] w-[34px] items-center justify-center rounded-lg text-[#78736A] hover:bg-[#FEF3F2] hover:text-[#B42318] cursor-pointer md:flex"
+            className="hidden h-[34px] w-[34px] items-center justify-center rounded-lg text-muted hover:bg-danger-bg hover:text-danger-text cursor-pointer md:flex"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -893,12 +893,12 @@ export const DiscoverTab = memo(function DiscoverTab({
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 lg:h-[calc(100vh-64px)] lg:overflow-hidden lg:px-8 lg:py-5">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col px-4 py-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:px-8 lg:py-5">
       {/* Pinned Top Controls (no repeated Discover title!) */}
       <div className="shrink-0 space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
           {/* Prompt Bar */}
-          <div className="min-w-0 flex-1 rounded-xl border border-[#E5E1D8] bg-white">
+          <div className="min-w-0 flex-1 rounded-xl border border-subtle bg-surface">
             <DiscoverPromptForm
               initialQuery={query}
               messagesCount={messages.length}
@@ -910,7 +910,7 @@ export const DiscoverTab = memo(function DiscoverTab({
               onSubmitQuery={handleSubmitQuery}
             />
             {demoMode && (
-              <div className="border-t border-[#EFEBE3] bg-[#FAF9F6] px-3 py-1.5 text-[11px] text-[#78736A]">
+              <div className="border-t border-subtle bg-recessed px-3 py-1.5 text-[11px] text-muted">
                 Live AI stylist &amp; buy-checks not available in Demo Mode · submitting shows a sample preview
               </div>
             )}
@@ -919,13 +919,13 @@ export const DiscoverTab = memo(function DiscoverTab({
               <div
                 className={`${
                   hasRichChatMessage ? 'max-h-80' : 'max-h-48'
-                } space-y-2.5 overflow-y-auto rounded-b-xl border-t border-[#EFEBE3] bg-[#FAF9F6] px-4 py-3`}
+                } space-y-2.5 overflow-y-auto rounded-b-xl border-t border-subtle bg-recessed px-4 py-3`}
               >
                 {messages.map((msg) => (
                   <div
                     key={msg.id}
                     className={`text-sm leading-relaxed ${
-                      msg.role === 'user' ? 'font-medium text-[#222222]' : 'text-[#4E4A43]'
+                      msg.role === 'user' ? 'font-medium text-primary' : 'text-secondary'
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
@@ -933,13 +933,13 @@ export const DiscoverTab = memo(function DiscoverTab({
                         <img
                           src={msg.image_data_url}
                           alt="Uploaded garment"
-                          className="h-14 w-14 shrink-0 rounded-lg border border-[#E5E1D8] object-cover"
+                          className="h-14 w-14 shrink-0 rounded-lg border border-subtle object-cover"
                         />
                       )}
                       <div className="min-w-0 flex-1">
                         {msg.buy_check ? (
                           <div
-                            className={`rounded-lg border bg-white p-3 ${VERDICT_STYLES[msg.buy_check.verdict].border}`}
+                            className={`rounded-lg border bg-surface p-3 ${VERDICT_STYLES[msg.buy_check.verdict].border}`}
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span
@@ -948,27 +948,27 @@ export const DiscoverTab = memo(function DiscoverTab({
                                 {msg.buy_check.verdict}
                               </span>
                               {msg.buy_check.item_guess && (
-                                <span className="text-xs font-semibold text-[#222222]">
+                                <span className="text-xs font-semibold text-primary">
                                   {msg.buy_check.item_guess}
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1.5 text-sm font-medium text-[#222222]">
+                            <p className="mt-1.5 text-sm font-medium text-primary">
                               {msg.buy_check.summary}
                             </p>
-                            <dl className="mt-2 space-y-1 border-t border-[#EFEBE3] pt-2 text-xs">
+                            <dl className="mt-2 space-y-1 border-t border-subtle pt-2 text-xs">
                               <div className="flex gap-1.5">
-                                <dt className="shrink-0 font-semibold text-[#5F5B53]">Overlap:</dt>
-                                <dd className="text-[#4E4A43]">{msg.buy_check.overlap}</dd>
+                                <dt className="shrink-0 font-semibold text-secondary">Overlap:</dt>
+                                <dd className="text-secondary">{msg.buy_check.overlap}</dd>
                               </div>
                               <div className="flex gap-1.5">
-                                <dt className="shrink-0 font-semibold text-[#5F5B53]">Gap fit:</dt>
-                                <dd className="text-[#4E4A43]">{msg.buy_check.gap_fit}</dd>
+                                <dt className="shrink-0 font-semibold text-secondary">Gap fit:</dt>
+                                <dd className="text-secondary">{msg.buy_check.gap_fit}</dd>
                               </div>
                               {msg.buy_check.pairings.length > 0 && (
                                 <div className="flex gap-1.5">
-                                  <dt className="shrink-0 font-semibold text-[#5F5B53]">Pairs with:</dt>
-                                  <dd className="text-[#4E4A43]">
+                                  <dt className="shrink-0 font-semibold text-secondary">Pairs with:</dt>
+                                  <dd className="text-secondary">
                                     {msg.buy_check.pairings.join(' · ')}
                                   </dd>
                                 </div>
@@ -977,7 +977,7 @@ export const DiscoverTab = memo(function DiscoverTab({
                           </div>
                         ) : (
                           <>
-                            <span className="mr-2 text-[11px] font-medium text-[#78736A]">
+                            <span className="mr-2 text-[11px] font-medium text-muted">
                               {msg.role === 'user' ? 'You' : 'Stylist'}
                             </span>
                             {msg.text}
@@ -988,13 +988,13 @@ export const DiscoverTab = memo(function DiscoverTab({
                   </div>
                 ))}
                 {loading && (
-                  <p className="text-xs text-[#78736A]">
+                  <p className="text-xs text-muted">
                     {lastUserIsImage
                       ? 'Checking this piece against your closet...'
                       : 'Reviewing your wardrobe and sizing targets...'}
                   </p>
                 )}
-                {errorMsg && <p className="text-xs text-[#B42318]">{errorMsg}</p>}
+                {errorMsg && <p className="text-xs text-danger-text">{errorMsg}</p>}
               </div>
             )}
           </div>
@@ -1003,7 +1003,7 @@ export const DiscoverTab = memo(function DiscoverTab({
           <div
             role="tablist"
             aria-label="Discover view"
-            className="inline-flex shrink-0 rounded-lg bg-[#ECE7DD] p-1 lg:mt-[5px]"
+            className="inline-flex shrink-0 rounded-lg bg-track p-1 lg:mt-[5px]"
           >
             <button
               type="button"
@@ -1012,8 +1012,8 @@ export const DiscoverTab = memo(function DiscoverTab({
               onClick={() => setView('recommendations')}
               className={`min-h-[44px] flex-1 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer md:min-h-[36px] ${
                 view === 'recommendations'
-                  ? 'bg-white text-[#222222] shadow-sm'
-                  : 'text-[#5F5B53] hover:text-[#222222]'
+                  ? 'bg-surface text-primary shadow-sm'
+                  : 'text-secondary hover:text-primary'
               }`}
             >
               Recommendations ({totalVisibleRecs})
@@ -1025,8 +1025,8 @@ export const DiscoverTab = memo(function DiscoverTab({
               onClick={() => setView('wishlist')}
               className={`min-h-[44px] flex-1 rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer md:min-h-[36px] ${
                 view === 'wishlist'
-                  ? 'bg-white text-[#222222] shadow-sm'
-                  : 'text-[#5F5B53] hover:text-[#222222]'
+                  ? 'bg-surface text-primary shadow-sm'
+                  : 'text-secondary hover:text-primary'
               }`}
             >
               Wishlist ({profile.wishlist.length})
@@ -1036,18 +1036,18 @@ export const DiscoverTab = memo(function DiscoverTab({
 
         {/* Compact Filter Bar (collapsible on mobile, always expanded on desktop) or Ranking Toggle (Wishlist) */}
         {view === 'recommendations' ? (
-          <div className="border-b border-[#E5E1D8] pb-2 md:pb-3">
+          <div className="border-b border-subtle pb-2 md:pb-3">
             <button
               type="button"
               onClick={() => setFiltersOpen((open) => !open)}
               aria-expanded={filtersOpen}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-lg border border-[#E5E1D8] bg-white px-3.5 py-2 text-xs font-medium text-[#222222] cursor-pointer md:hidden"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-lg border border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-primary cursor-pointer md:hidden"
             >
               <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
               {filtersOpen ? (
-                <ChevronUp className="h-4 w-4 text-[#5F5B53]" aria-hidden="true" />
+                <ChevronUp className="h-4 w-4 text-secondary" aria-hidden="true" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-[#5F5B53]" aria-hidden="true" />
+                <ChevronDown className="h-4 w-4 text-secondary" aria-hidden="true" />
               )}
             </button>
 
@@ -1059,9 +1059,9 @@ export const DiscoverTab = memo(function DiscoverTab({
               <div className="flex items-center gap-2.5">
                 <label
                   htmlFor="rec-count-slider"
-                  className="text-xs font-medium text-[#5F5B53] whitespace-nowrap"
+                  className="text-xs font-medium text-secondary whitespace-nowrap"
                 >
-                Count: <span className="font-mono-tabular text-[#222222]">{recCount}</span>
+                Count: <span className="font-mono-tabular text-primary">{recCount}</span>
               </label>
               <input
                 id="rec-count-slider"
@@ -1071,14 +1071,14 @@ export const DiscoverTab = memo(function DiscoverTab({
                 step={1}
                 value={recCount}
                 onChange={(e) => onRecCountChange(Number(e.target.value))}
-                className="h-6 w-28 accent-[#1E4E79] cursor-pointer md:h-auto"
+                className="h-6 w-28 accent-accent cursor-pointer md:h-auto"
               />
             </div>
 
             <div className="flex items-center gap-2">
               <label
                 htmlFor="discover-category-filter"
-                className="text-xs font-medium text-[#5F5B53] whitespace-nowrap"
+                className="text-xs font-medium text-secondary whitespace-nowrap"
               >
                 Category
               </label>
@@ -1086,7 +1086,7 @@ export const DiscoverTab = memo(function DiscoverTab({
                 id="discover-category-filter"
                 value={categoryFilter}
                 onChange={(e) => onCategoryFilterChange(e.target.value as 'all' | Category)}
-                className="min-h-[44px] rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1 text-xs font-medium text-[#222222] outline-none focus:border-[#1E4E79] cursor-pointer md:min-h-0"
+                className="min-h-[44px] rounded-lg border border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-primary outline-none focus:border-accent cursor-pointer md:min-h-0"
               >
                 <option value="all">All</option>
                 {CATEGORIES.map((cat) => (
@@ -1098,7 +1098,7 @@ export const DiscoverTab = memo(function DiscoverTab({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-[#5F5B53] whitespace-nowrap">Price ($)</span>
+              <span className="text-xs font-medium text-secondary whitespace-nowrap">Price ($)</span>
               <input
                 type="number"
                 min={0}
@@ -1107,9 +1107,9 @@ export const DiscoverTab = memo(function DiscoverTab({
                 onChange={(e) => onMinPriceChange(e.target.value)}
                 placeholder="Min"
                 aria-label="Minimum price in dollars"
-                className="min-h-[44px] w-20 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1 text-xs font-mono-tabular text-[#222222] outline-none focus:border-[#1E4E79] md:min-h-0"
+                className="min-h-[44px] w-20 rounded-lg border border-subtle bg-surface px-2.5 py-1 text-xs font-mono-tabular text-primary outline-none focus:border-accent md:min-h-0"
               />
-              <span className="text-xs text-[#A7A196]">–</span>
+              <span className="text-xs text-muted">–</span>
               <input
                 type="number"
                 min={0}
@@ -1118,16 +1118,16 @@ export const DiscoverTab = memo(function DiscoverTab({
                 onChange={(e) => onMaxPriceChange(e.target.value)}
                 placeholder="Max"
                 aria-label="Maximum price in dollars"
-                className="min-h-[44px] w-20 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1 text-xs font-mono-tabular text-[#222222] outline-none focus:border-[#1E4E79] md:min-h-0"
+                className="min-h-[44px] w-20 rounded-lg border border-subtle bg-surface px-2.5 py-1 text-xs font-mono-tabular text-primary outline-none focus:border-accent md:min-h-0"
               />
             </div>
 
-            <label className="inline-flex min-h-[44px] items-center gap-2 text-xs font-medium text-[#5F5B53] cursor-pointer select-none whitespace-nowrap md:min-h-0 md:gap-1.5">
+            <label className="inline-flex min-h-[44px] items-center gap-2 text-xs font-medium text-secondary cursor-pointer select-none whitespace-nowrap md:min-h-0 md:gap-1.5">
               <input
                 type="checkbox"
                 checked={hideInWishlist}
                 onChange={(e) => onHideInWishlistChange(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#1E4E79] cursor-pointer md:h-3.5 md:w-3.5"
+                className="h-4 w-4 rounded accent-accent cursor-pointer md:h-3.5 md:w-3.5"
               />
               Hide in Wishlist
             </label>
@@ -1135,13 +1135,13 @@ export const DiscoverTab = memo(function DiscoverTab({
           </div>
         ) : (
           profile.wishlist.length > 0 && (
-            <div className="flex items-center justify-end border-b border-[#E5E1D8] pb-2.5">
-              <label className="inline-flex min-h-[44px] items-center gap-2 text-xs font-medium text-[#5F5B53] cursor-pointer select-none md:min-h-0">
+            <div className="flex items-center justify-end border-b border-subtle pb-2.5">
+              <label className="inline-flex min-h-[44px] items-center gap-2 text-xs font-medium text-secondary cursor-pointer select-none md:min-h-0">
                 <input
                   type="checkbox"
                   checked={showRanking}
                   onChange={(e) => setShowRanking(e.target.checked)}
-                  className="h-4 w-4 rounded accent-[#1E4E79] md:h-3.5 md:w-3.5"
+                  className="h-4 w-4 rounded accent-accent md:h-3.5 md:w-3.5"
                 />
                 Show numbered ranking
               </label>
@@ -1152,37 +1152,37 @@ export const DiscoverTab = memo(function DiscoverTab({
 
       {/* Read-only 2-column Wardrobe Summary (above recommendations, non-clickable plain text) */}
       {view === 'recommendations' && wardrobeSummary && (
-        <div className="mt-3 shrink-0 rounded-xl border border-[#E5E1D8] bg-white">
+        <div className="mt-3 shrink-0 rounded-xl border border-subtle bg-surface">
           <button
             type="button"
             onClick={() => setSummaryOpen((open) => !open)}
             aria-expanded={summaryOpen}
-            className="flex min-h-[44px] w-full items-center justify-between px-4 py-2 text-xs font-semibold text-[#222222] cursor-pointer md:hidden"
+            className="flex min-h-[44px] w-full items-center justify-between px-4 py-2 text-xs font-semibold text-primary cursor-pointer md:hidden"
           >
             <span>Wardrobe Summary</span>
             {summaryOpen ? (
-              <ChevronUp className="h-4 w-4 text-[#5F5B53]" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 text-secondary" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-4 w-4 text-[#5F5B53]" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 text-secondary" aria-hidden="true" />
             )}
           </button>
 
           <div
-            className={`grid-cols-1 divide-y divide-[#EFEBE3] md:grid md:grid-cols-2 md:divide-x md:divide-y-0 ${
-              summaryOpen ? 'grid border-t border-[#EFEBE3]' : 'hidden md:grid'
+            className={`grid-cols-1 divide-y divide-subtle md:grid md:grid-cols-2 md:divide-x md:divide-y-0 ${
+              summaryOpen ? 'grid border-t border-subtle' : 'hidden md:grid'
             }`}
           >
             <div className="px-4 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#78736A]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                 What you have
               </p>
-              <p className="mt-0.5 text-sm leading-snug text-[#222222]">{wardrobeSummary.have}</p>
+              <p className="mt-0.5 text-sm leading-snug text-primary">{wardrobeSummary.have}</p>
             </div>
             <div className="px-4 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#78736A]">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                 What&apos;s missing
               </p>
-              <p className="mt-0.5 text-sm leading-snug text-[#222222]">
+              <p className="mt-0.5 text-sm leading-snug text-primary">
                 {wardrobeSummary.missing}
               </p>
             </div>
@@ -1195,13 +1195,13 @@ export const DiscoverTab = memo(function DiscoverTab({
         <div className="mt-4 grid flex-1 grid-cols-1 gap-6 lg:min-h-0 lg:grid-cols-2">
           {/* Left Column: Independent scroll */}
           <section className="flex flex-col lg:min-h-0">
-            <div className="flex min-h-[38px] shrink-0 items-center justify-between gap-2 border-b border-[#E5E1D8] pb-2">
+            <div className="flex min-h-[38px] shrink-0 items-center justify-between gap-2 border-b border-subtle pb-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-[#222222]">
+                <h2 className="text-sm font-semibold text-primary">
                   Recommendations ({visibleWardrobeRecs.length})
                 </h2>
                 {demoMode && (
-                  <span className="text-[11px] font-medium text-[#78736A]">
+                  <span className="text-[11px] font-medium text-muted">
                     · Sample preview (Demo Mode)
                   </span>
                 )}
@@ -1211,7 +1211,7 @@ export const DiscoverTab = memo(function DiscoverTab({
                   <button
                     type="button"
                     onClick={onClearWardrobeRecs}
-                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-medium text-[#1E4E79] hover:underline cursor-pointer md:min-h-0"
+                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-medium text-accent hover:underline cursor-pointer md:min-h-0"
                   >
                     Reset
                   </button>
@@ -1220,10 +1220,10 @@ export const DiscoverTab = memo(function DiscoverTab({
                   type="button"
                   disabled={refreshingWardrobe}
                   onClick={onRefreshWardrobe}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-3 py-1 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] disabled:opacity-60 cursor-pointer md:min-h-[30px] md:px-2.5"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-3 py-1 text-xs font-medium text-primary transition-colors hover:border-primary disabled:opacity-60 cursor-pointer md:min-h-[30px] md:px-2.5"
                 >
                   <RefreshCw
-                    className={`h-3 w-3 ${refreshingWardrobe ? 'animate-spin text-[#1E4E79]' : ''}`}
+                    className={`h-3 w-3 ${refreshingWardrobe ? 'animate-spin text-accent' : ''}`}
                     aria-hidden="true"
                   />
                   {refreshingWardrobe ? 'Refreshing...' : 'Refresh'}
@@ -1233,16 +1233,16 @@ export const DiscoverTab = memo(function DiscoverTab({
 
             <div className="mt-3 flex-1 space-y-3.5 overflow-y-auto pr-1 pb-2">
               {refreshingWardrobe && visibleWardrobeRecs.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5E1D8] bg-white px-6 py-12 text-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#1E4E79]" aria-hidden="true" />
-                  <p className="mt-2.5 text-sm font-medium text-[#222222]">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-subtle bg-surface px-6 py-12 text-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
+                  <p className="mt-2.5 text-sm font-medium text-primary">
                     Analyzing your wardrobe and building recommendations...
                   </p>
                 </div>
               ) : visibleWardrobeRecs.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#D5CFC2] bg-white/60 px-6 py-12 text-center">
-                  <p className="font-display text-lg text-[#222222]">No wardrobe suggestions shown</p>
-                  <p className="mt-1 text-sm text-[#5F5B53]">
+                <div className="rounded-xl border border-dashed border-strong bg-surface/60 px-6 py-12 text-center">
+                  <p className="font-display text-lg text-primary">No wardrobe suggestions shown</p>
+                  <p className="mt-1 text-sm text-secondary">
                     Click Refresh above to generate new picks based on your closet.
                   </p>
                 </div>
@@ -1254,8 +1254,8 @@ export const DiscoverTab = memo(function DiscoverTab({
 
           {/* Right Column: Independent scroll */}
           <section className="flex flex-col lg:min-h-0">
-            <div className="flex min-h-[38px] shrink-0 items-center justify-between gap-2 border-b border-[#E5E1D8] pb-2">
-              <h2 className="text-sm font-semibold text-[#222222]">
+            <div className="flex min-h-[38px] shrink-0 items-center justify-between gap-2 border-b border-subtle pb-2">
+              <h2 className="text-sm font-semibold text-primary">
                 From Your Prompt ({visiblePromptRecs.length})
               </h2>
               <div className="flex items-center gap-2.5">
@@ -1263,7 +1263,7 @@ export const DiscoverTab = memo(function DiscoverTab({
                   <button
                     type="button"
                     onClick={onClearPromptRecs}
-                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-medium text-[#1E4E79] hover:underline cursor-pointer md:min-h-0"
+                    className="inline-flex min-h-[44px] items-center px-1 text-xs font-medium text-accent hover:underline cursor-pointer md:min-h-0"
                   >
                     Reset
                   </button>
@@ -1284,10 +1284,10 @@ export const DiscoverTab = memo(function DiscoverTab({
                           ? `Retry last prompt: "${lastPrompt}"`
                           : 'Run a prompt first to enable refresh'
                       }
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-3 py-1 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer md:min-h-[30px] md:px-2.5"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-3 py-1 text-xs font-medium text-primary transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer md:min-h-[30px] md:px-2.5"
                     >
                       <RefreshCw
-                        className={`h-3 w-3 ${loading ? 'animate-spin text-[#1E4E79]' : ''}`}
+                        className={`h-3 w-3 ${loading ? 'animate-spin text-accent' : ''}`}
                         aria-hidden="true"
                       />
                       {loading ? 'Refreshing...' : 'Refresh'}
@@ -1299,18 +1299,18 @@ export const DiscoverTab = memo(function DiscoverTab({
 
             <div className="mt-3 flex-1 space-y-3.5 overflow-y-auto pr-1 pb-2">
               {loading && visiblePromptRecs.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5E1D8] bg-white px-6 py-12 text-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-[#1E4E79]" aria-hidden="true" />
-                  <p className="mt-2.5 text-sm font-medium text-[#222222]">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-subtle bg-surface px-6 py-12 text-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
+                  <p className="mt-2.5 text-sm font-medium text-primary">
                     Finding recommendations for your prompt...
                   </p>
                 </div>
               )}
 
               {!loading && visiblePromptRecs.length === 0 && (
-                <div className="rounded-xl border border-dashed border-[#D5CFC2] bg-white/60 px-6 py-12 text-center">
-                  <p className="font-display text-lg text-[#222222]">Prompt Results</p>
-                  <p className="mt-1 text-sm text-[#5F5B53]">
+                <div className="rounded-xl border border-dashed border-strong bg-surface/60 px-6 py-12 text-center">
+                  <p className="font-display text-lg text-primary">Prompt Results</p>
+                  <p className="mt-1 text-sm text-secondary">
                     Ask a question above and tailored suggestions will appear here.
                   </p>
                 </div>
@@ -1321,15 +1321,15 @@ export const DiscoverTab = memo(function DiscoverTab({
           </section>
         </div>
       ) : profile.wishlist.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-[#D5CFC2] bg-white/60 px-6 py-16 text-center">
-          <p className="font-display text-lg text-[#222222]">Your wishlist is empty</p>
-          <p className="mt-1 text-sm text-[#5F5B53]">
+        <div className="mt-6 rounded-xl border border-dashed border-strong bg-surface/60 px-6 py-16 text-center">
+          <p className="font-display text-lg text-primary">Your wishlist is empty</p>
+          <p className="mt-1 text-sm text-secondary">
             Save promising pieces from Recommendations to rank and shop them here.
           </p>
           <button
             type="button"
             onClick={() => setView('recommendations')}
-            className="mt-4 min-h-[44px] rounded-lg border border-[#D5CFC2] bg-white px-4 py-2 text-xs font-medium text-[#222222] hover:border-[#222222] cursor-pointer md:min-h-[40px]"
+            className="mt-4 min-h-[44px] rounded-lg border border-strong bg-surface px-4 py-2 text-xs font-medium text-primary hover:border-primary cursor-pointer md:min-h-[40px]"
           >
             Browse Recommendations
           </button>

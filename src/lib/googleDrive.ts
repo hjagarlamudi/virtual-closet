@@ -1,4 +1,6 @@
 import {
+  normalizeSavedOutfits,
+  normalizeStyleProfile,
   normalizeSubType,
   type ProfileData,
   type WardrobeData,
@@ -553,12 +555,17 @@ export async function clearAllClosetInDrive(
 function normalizeLoadedProfile(raw: Partial<ProfileData> | null | undefined): ProfileData {
   const empty = createEmptyProfile();
   if (!raw || raw.schema_version !== '1.0') return empty;
+  const rawObj = raw && typeof raw === 'object' ? (raw as unknown as Record<string, unknown>) : {};
+  const styleRaw = raw.style_profile ?? rawObj.styleProfile;
+  const savedOutfitsRaw = raw.savedOutfits ?? rawObj.saved_outfits;
   return {
     ...empty,
     ...raw,
     units: { length: 'in', weight: 'lbs' },
     body: { ...empty.body, ...(raw.body ?? {}) },
     sizing_targets: { ...empty.sizing_targets, ...(raw.sizing_targets ?? {}) },
+    style_profile: normalizeStyleProfile(styleRaw),
+    savedOutfits: normalizeSavedOutfits(savedOutfitsRaw),
     reference_images: {
       front_file_id: raw.reference_images?.front_file_id ?? null,
       side_file_id: raw.reference_images?.side_file_id ?? null,

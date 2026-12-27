@@ -1,4 +1,12 @@
-import { normalizeSubType, type ProfileData, type WardrobeData } from '../types/closet';
+import {
+  DEFAULT_STYLE_PROFILE,
+  normalizeSavedOutfits,
+  normalizeStyleProfile,
+  normalizeSubType,
+  type ProfileData,
+  type StyleProfile,
+  type WardrobeData,
+} from '../types/closet';
 
 const PROFILE_CACHE_PREFIX = 'vc_cache_profile_';
 const WARDROBE_CACHE_PREFIX = 'vc_cache_wardrobe_';
@@ -31,6 +39,8 @@ export function createEmptyProfile(): ProfileData {
       bottom_inseam: null,
       shoe_size: null,
     },
+    style_profile: { ...DEFAULT_STYLE_PROFILE },
+    savedOutfits: [],
     reference_images: {
       front_file_id: null,
       side_file_id: null,
@@ -342,12 +352,17 @@ export function loadCachedProfile(uid: string): ProfileData | null {
     const parsed = JSON.parse(raw) as ProfileData;
     if (!parsed || parsed.schema_version !== '1.0') return null;
     const empty = createEmptyProfile();
+    const rawObj = parsed && typeof parsed === 'object' ? (parsed as unknown as Record<string, unknown>) : {};
+    const styleRaw = parsed.style_profile ?? rawObj.styleProfile;
+    const savedOutfitsRaw = parsed.savedOutfits ?? rawObj.saved_outfits;
     return {
       ...empty,
       ...parsed,
       units: { length: 'in', weight: 'lbs' },
       body: { ...empty.body, ...(parsed.body ?? {}) },
       sizing_targets: { ...empty.sizing_targets, ...(parsed.sizing_targets ?? {}) },
+      style_profile: normalizeStyleProfile(styleRaw),
+      savedOutfits: normalizeSavedOutfits(savedOutfitsRaw),
       reference_images: {
         front_file_id: parsed.reference_images?.front_file_id ?? null,
         side_file_id: parsed.reference_images?.side_file_id ?? null,
@@ -369,6 +384,8 @@ export function saveCachedProfile(uid: string, profile: ProfileData): ProfileDat
     ...profile,
     schema_version: '1.0',
     updated_at: new Date().toISOString(),
+    style_profile: normalizeStyleProfile(profile.style_profile),
+    savedOutfits: normalizeSavedOutfits(profile.savedOutfits),
   };
   try {
     localStorage.setItem(`${PROFILE_CACHE_PREFIX}${uid}`, JSON.stringify(next));

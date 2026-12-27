@@ -9,11 +9,49 @@
     <meta property="og:description" content="Catalog clothes, track fit and fabric specs, build outfits, and discover wardrobe gaps." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#D9D3C7" />
+    <meta name="theme-color" content="#F7F5F0" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Virtual Closet" />
+    <script>
+      (function () {
+        var colors = {
+          cream: '#F7F5F0',
+          'cool-neutral': '#F4F5F7',
+          'soft-sage': '#EEF2EE',
+          terracotta: '#F6F0E8',
+          oxblood: '#F8F1F2',
+          lavender: '#F3F1F8',
+          'dark-slate': '#0F1419',
+          'midnight-navy': '#0B1120',
+          'forest-night': '#101815',
+          espresso: '#181310',
+          'maroon-night': '#160E11',
+          obsidian: '#000000'
+        };
+        var dark = {
+          'dark-slate': true,
+          'midnight-navy': true,
+          'forest-night': true,
+          espresso: true,
+          'maroon-night': true,
+          obsidian: true
+        };
+        try {
+          var saved = localStorage.getItem('vc_theme');
+          if (saved && Object.prototype.hasOwnProperty.call(colors, saved)) {
+            if (saved !== 'cream') {
+              document.documentElement.setAttribute('data-theme', saved);
+            }
+            var tc = document.querySelector('meta[name="theme-color"]');
+            if (tc) tc.setAttribute('content', colors[saved]);
+            var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+            if (sb && dark[saved]) sb.setAttribute('content', 'black-translucent');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
@@ -24,7 +62,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F7F5F0] text-[#222222] antialiased selection:bg-[#1E4E79]/15 selection:text-[#1E4E79]">
+  <body class="bg-app text-primary antialiased selection:bg-accent/20 selection:text-accent">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

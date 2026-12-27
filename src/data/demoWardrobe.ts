@@ -1,11 +1,14 @@
 import {
   CATEGORY_LABELS,
+  computeOutfitSignature,
   formatItemLabel,
   type Category,
   type ConstraintState,
   type DiscoveryRecommendation,
   type GeneratedOutfit,
   type ProfileData,
+  type SavedOutfit,
+  type StyleProfile,
   type StylingPreview,
   type WardrobeData,
   type WardrobeItem,
@@ -517,6 +520,41 @@ export function createDemoProfile(): ProfileData {
       bottom_inseam: 30,
       shoe_size: '10',
     },
+    style_profile: {
+      age: 29,
+      gender: 'Male',
+      city: 'San Francisco',
+      state: 'CA',
+      skinTone: 'Olive',
+      stylePreferences:
+        'Modern minimalist and smart casual. Prefers relaxed tailored cuts, natural breathable fabrics (merino wool, selvedge denim, linen, oxford cloth), and versatile earthy neutrals (olive, navy, ecru, charcoal). Avoid synthetic sheen and loud logos.',
+    },
+    savedOutfits: [
+      {
+        id: 'demo_outfit_1',
+        name: 'SF Smart-Casual Office',
+        itemIds: [2, 7, 9, 11, 12],
+        signature: computeOutfitSignature([2, 7, 9, 11, 12]),
+        createdAt: DEMO_CREATED_AT,
+        updatedAt: DEMO_CREATED_AT,
+      },
+      {
+        id: 'demo_outfit_2',
+        name: 'Weekend Field Layer',
+        itemIds: [1, 6, 8, 10],
+        signature: computeOutfitSignature([1, 6, 8, 10]),
+        createdAt: DEMO_CREATED_AT,
+        updatedAt: DEMO_CREATED_AT,
+      },
+      {
+        id: 'demo_outfit_3',
+        name: 'Cozy Coffee & Errands',
+        itemIds: [4, 8, 10],
+        signature: computeOutfitSignature([4, 8, 10]),
+        createdAt: DEMO_CREATED_AT,
+        updatedAt: DEMO_CREATED_AT,
+      },
+    ],
     reference_images: {
       front_file_id: null,
       side_file_id: null,
@@ -614,17 +652,24 @@ export function buildDemoOutfit(
   items: WardrobeItem[],
   constraints: Record<Category, ConstraintState>,
   situation: 'casual' | 'office' | 'formal' | 'gym',
-  weather: WeatherOption
+  weather: WeatherOption,
+  localWeatherSummary?: string | null,
+  excludedSignatures: string[] = []
 ): GeneratedOutfit {
   const byCategory = (cat: Category) => items.filter((it) => it.category === cat);
-  const pickPreferred = (cat: Category, preferredIds: number[]): WardrobeItem | undefined => {
+  const pickPreferred = (cat: Category, preferredIds: number[], offset = 0): WardrobeItem | undefined => {
     if (constraints[cat] === 'disabled') return undefined;
     const pool = byCategory(cat);
+    if (pool.length === 0) return undefined;
+    const ordered: WardrobeItem[] = [];
     for (const id of preferredIds) {
       const found = pool.find((it) => it.item_id === id);
-      if (found) return found;
+      if (found) ordered.push(found);
     }
-    return pool[0];
+    for (const it of pool) {
+      if (!ordered.some((o) => o.item_id === it.item_id)) ordered.push(it);
+    }
+    return ordered[offset % ordered.length];
   };
 
   const presets: Record<
@@ -645,7 +690,7 @@ export function buildDemoOutfit(
       title: 'Refined Smart-Casual Office',
       mood: 'office',
       rationale:
-        'Sample preview (Demo Mode): balances the textured navy hopsack blazer and crisp light-blue oxford with warm khaki chinos and matching brown leather boots and belt.',
+        'Sample preview (Demo Mode): balances structured tailoring with breathable shirting and grounded leather accents.',
       tops: [2, 3, 1],
       mid: [4, 5],
       outer: [7, 6],
@@ -657,7 +702,7 @@ export function buildDemoOutfit(
       title: 'Clean Evening Tailoring',
       mood: 'evening',
       rationale:
-        'Sample preview (Demo Mode): anchors an evening look around the navy blazer, light oxford button-down, streamlined khaki chinos, and chestnut leather accents.',
+        'Sample preview (Demo Mode): anchors an evening look with sharp layering, clean trousers, and cohesive leather tone.',
       tops: [2, 3, 1],
       mid: [4],
       outer: [7, 6],
@@ -669,7 +714,7 @@ export function buildDemoOutfit(
       title: 'Off-Duty Training Layer',
       mood: 'gym',
       rationale:
-        'Sample preview (Demo Mode): keeps things minimal with a breathable cotton tee, structured fleece hoodie, and crisp low-profile sneakers.',
+        'Sample preview (Demo Mode): keeps things minimal with a breathable base layer and comfortable everyday trainers.',
       tops: [1, 3],
       mid: [5, 4],
       outer: [6],
@@ -681,8 +726,8 @@ export function buildDemoOutfit(
       title: 'Weekend Heritage Layers',
       mood: 'casual_day',
       rationale:
-        'Sample preview (Demo Mode): pairs the olive waxed field jacket over a crisp white tee and raw indigo selvedge denim for an effortless everyday silhouette.',
-      tops: [1, 3, 2],
+        'Sample preview (Demo Mode): combines relaxed everyday texture and tonal contrast for an effortless silhouette.',
+      tops: [3, 1, 2],
       mid: [4, 5],
       outer: [6, 7],
       bottoms: [8, 9],
@@ -692,46 +737,87 @@ export function buildDemoOutfit(
   };
 
   const preset = presets[situation];
-  const selected: number[] = [];
+  const excludedSet = new Set(excludedSignatures);
 
-  const pushIf = (item?: WardrobeItem) => {
-    if (item && !selected.includes(item.item_id)) {
-      selected.push(item.item_id);
+  const buildCandidate = (variantIdx: number): number[] => {
+    const selected: number[] = [];
+    const pushIf = (item?: WardrobeItem) => {
+      if (item && !selected.includes(item.item_id)) {
+        selected.push(item.item_id);
+      }
+    };
+
+    pushIf(pickPreferred('tops', preset.tops, variantIdx));
+    const includeMid =
+      constraints.mid_layers === 'required' ||
+      (constraints.mid_layers === 'optional' &&
+        (weather === 'cold' || weather === 'rainy' || situation === 'gym' || variantIdx % 3 === 1));
+    if (includeMid) pushIf(pickPreferred('mid_layers', preset.mid, Math.floor(variantIdx / 2)));
+
+    const includeOuter =
+      constraints.outerwear === 'required' ||
+      (constraints.outerwear === 'optional' &&
+        (weather !== 'hot' || situation === 'office' || situation === 'formal'));
+    if (includeOuter) pushIf(pickPreferred('outerwear', preset.outer, variantIdx));
+
+    pushIf(pickPreferred('bottoms', preset.bottoms, Math.floor(variantIdx / 2)));
+    pushIf(pickPreferred('footwear', preset.footwear, Math.floor(variantIdx / 3)));
+
+    const includeAcc =
+      constraints.accessories === 'required' ||
+      (constraints.accessories === 'optional' && situation !== 'gym' && variantIdx % 2 === 0);
+    if (includeAcc) pushIf(pickPreferred('accessories', preset.accessories, variantIdx));
+
+    for (const cat of Object.keys(constraints) as Category[]) {
+      if (
+        constraints[cat] === 'required' &&
+        !selected.some((id) => items.find((i) => i.item_id === id)?.category === cat)
+      ) {
+        pushIf(byCategory(cat)[0]);
+      }
     }
+    return selected;
   };
 
-  pushIf(pickPreferred('tops', preset.tops));
-  const includeMid =
-    constraints.mid_layers === 'required' ||
-    (constraints.mid_layers === 'optional' && (weather === 'cold' || weather === 'rainy' || situation === 'gym'));
-  if (includeMid) pushIf(pickPreferred('mid_layers', preset.mid));
-
-  const includeOuter =
-    constraints.outerwear === 'required' ||
-    (constraints.outerwear === 'optional' && (weather !== 'hot' || situation === 'office' || situation === 'formal'));
-  if (includeOuter) pushIf(pickPreferred('outerwear', preset.outer));
-
-  pushIf(pickPreferred('bottoms', preset.bottoms));
-  pushIf(pickPreferred('footwear', preset.footwear));
-
-  const includeAcc =
-    constraints.accessories === 'required' ||
-    (constraints.accessories === 'optional' && situation !== 'gym');
-  if (includeAcc) pushIf(pickPreferred('accessories', preset.accessories));
-
-  // Ensure any remaining required category gets one item if available
-  for (const cat of Object.keys(constraints) as Category[]) {
-    if (constraints[cat] === 'required' && !selected.some((id) => items.find((i) => i.item_id === id)?.category === cat)) {
-      pushIf(byCategory(cat)[0]);
+  let chosen = buildCandidate(0);
+  for (let v = 0; v < 12; v += 1) {
+    const candidate = buildCandidate(v);
+    if (candidate.length > 0 && !excludedSet.has(computeOutfitSignature(candidate))) {
+      chosen = candidate;
+      break;
     }
   }
 
   return {
     title: preset.title,
     setting_mood: weather === 'cold' ? 'cold_weather' : preset.mood,
-    selected_item_ids: selected,
-    rationale: preset.rationale,
+    selected_item_ids: chosen,
+    rationale: localWeatherSummary
+      ? `${preset.rationale} Layered for ${localWeatherSummary}.`
+      : preset.rationale,
   };
+}
+
+export function buildDemoOutfitFeedback(
+  selectedItems: WardrobeItem[],
+  occasion?: string,
+  note?: string,
+  styleProfile?: StyleProfile
+): string {
+  const names = selectedItems.slice(0, 4).map((it) => formatItemLabel(it));
+  const colors = Array.from(new Set(selectedItems.map((it) => it.color_family)));
+  const materials = Array.from(
+    new Set(selectedItems.flatMap((it) => it.materials.map((m) => m.fiber)).filter(Boolean))
+  ).slice(0, 3);
+  const occasionPhrase = occasion?.trim() ? `for ${occasion.trim()}` : 'for everyday wear';
+  const colorSummary = colors.length > 0 ? colors.join(', ') : 'neutral';
+  const materialSummary = materials.length > 0 ? ` (${materials.join(' / ')})` : '';
+  const prefNote = styleProfile?.stylePreferences
+    ? ' Aligns cleanly with your minimalist natural-fabric preferences.'
+    : '';
+  const noteHint = note?.trim() ? ` Fits the brief "${note.trim()}".` : '';
+
+  return `Sample preview (Demo Mode): Pairing ${names.join(' + ')} works cohesively ${occasionPhrase} with balanced ${colorSummary} tones${materialSummary}.${prefNote}${noteHint} Consider cuffing or tucking the base layer slightly to sharpen the waist line.`;
 }
 
 export function buildDemoStylePreview(

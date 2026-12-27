@@ -1,6 +1,6 @@
-# Virtual Closet v1.0
+# Virtual Closet v1.1
 
-A personal, mobile-friendly PWA wardrobe manager with Google Drive sync, AI-powered outfit building and styling previews, and an interactive read-only Demo Mode.
+A personal, mobile-friendly PWA wardrobe manager with Google Drive sync, AI-powered outfit building and styling previews, weather-aware recommendations, customizable themes, and an interactive sandboxed Demo Mode.
 
 **[Try the Live Demo →](https://virtual-closet-bay.vercel.app?demo=true)**  
 No sign-in or API keys required — opens straight into a pre-populated sample closet with temporary in-memory edits.
@@ -10,11 +10,15 @@ No sign-in or API keys required — opens straight into a pre-populated sample c
 ## Key Features
 
 - **Wardrobe Cataloging & Measurements** — Track items across 8 categories (`headwear`, `tops`, `mid_layers`, `outerwear`, `bottoms`, `essentials`, `footwear`, `accessories`) with brand, color family/note, tag size, fiber percentages, garment measurements, use tags, notes, and quantities. Includes quick Ctrl+V clipboard image pasting in the item inspector, in-browser background removal/recoloring (`@imgly/background-removal`), and product link/description lookup.
+- **12 Light & Dark Themes with Dynamic PWA Chrome** — Switch between 12 semantic CSS variable themes from the header dropdown: 6 light (`Cream`, `Cool Neutral`, `Soft Sage`, `Terracotta`, `Oxblood`, `Lavender Mist`) and 6 dark (`Dark Slate`, `Midnight Navy`, `Forest Night`, `Espresso`, `Maroon Night`, `Obsidian` true black OLED). Persists selection to `localStorage` (`vc_theme`), applies pre-paint via `index.html` to prevent theme flash, and dynamically updates `<meta name="theme-color">` and iOS PWA status bar style.
+- **Style Profile & Body Measurements** — Store optional body basics, sizing targets, and tape measurements alongside a lightweight **Style Profile (Optional)** in `profile.json`: `age`, `gender` (`Unspecified`, `Male`, `Female`, `Non-binary`, or custom `Other`), `skinTone` (`Unspecified`, `Fair`, `Light`, `Medium`, `Olive`, `Tan`, `Deep`, or custom `Other`), `city`, `state`, and `stylePreferences` (fit notes, favorite colors, dress code, and items to avoid). Missing or older v1.0 fields normalize safely with defaults.
+- **Optional Weather-Aware AI Outfit Recommender** — Integrates the keyless **Open-Meteo** Geocoding and Forecast APIs using the saved `city` and `state` to fetch current conditions plus the remaining-day hourly forecast through midnight (high/low, peak precipitation chance and hour, expected total rain, and later-day rain/snow detection). A `"Use local weather"` toggle defaults ON when a location is saved (and OFF otherwise), displays a compact single-line weather pill (`61° Partly cloudy · 68°/51°` or `64° (71°/52°) · 75% rain`) with a tap/click popover for the full rest-of-day breakdown, injects forecast and Style Profile context into Gemini (`POST /api/outfit/generate`), and falls back gracefully to manual weather presets on network/geocoding errors.
+- **Manual Outfit Builder & Saved Outfits** — Build custom outfits from a searchable, category-filterable multi-select closet checklist modal (`ManualOutfitModal`) or save AI/random outfits directly. Supports editing existing saved outfits with items pre-checked, inline-confirmed deletion, touch-friendly up/down reorder arrows (plus desktop-only drag-and-drop), canonical sorted item-ID signature deduplication (`itemIds.sort().join('|')` so AI generation skips already-saved combinations), and on-demand metadata-only AI stylist critiques (`Ask AI for feedback`, with `Refresh` and `Clear` controls and no image generation).
+- **AI Styling Previews & Discover** — Uses Gemini via server-side API routes for structured styling/proportion/color harmony/layering breakdowns, garment photo extraction, product lookup, wardrobe gap recommendations, and photo buy-checks. Also builds high-resolution reference sheets (prioritizing the owner's full-res personal photo alongside garment thumbnails) for external virtual try-on prompts.
 - **Google Drive Sync & Cache-Busting** — Stores `profile.json`, `wardrobe.json`, `profile_images/`, and `wardrobe_images/` inside an isolated `VirtualCloset/` Drive folder. Compares Drive `modifiedTime` and `md5Checksum` metadata against locally cached entries and appends versioned cache-busting parameters so updated photos and JSON edits appear immediately across desktop and mobile.
 - **Installable PWA & Mobile Camera Upload** — Configured with `vite-plugin-pwa` (manifest, service worker excluding `/api/*` from navigation fallback, and install prompt). Supports mobile rear-camera capture via `capture="environment"` in Profile, Closet, Add Item, and Discover.
 - **Owner-Only Persistent Login** — Private closet access is gated behind a server-verified passcode login that sets a signed `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`vc_owner_session`) with a 1-year `Max-Age`. Includes constant-time passcode/signature checks, same-origin enforcement on state-changing routes, `no-store` headers, and per-IP failed-login throttling.
-- **AI Outfit Builder, Styling Previews & Discover** — Uses Gemini via server-side API routes for outfit generation, structured styling/proportion/layering breakdowns, garment photo extraction, product lookup, wardrobe gap recommendations, and photo buy-checks. Also builds high-resolution reference sheets (prioritizing the owner's full-res personal photo alongside garment thumbnails) for external virtual try-on prompts.
-- **Sandboxed Demo Mode (`?demo=true`)** — Loads a realistic 12-item sample closet from `src/data/demoWardrobe.ts` with inline SVG imagery, full browsing/filtering/outfit-building, and temporary in-memory edits. Google Drive Sync, Clear All Data, product link lookup, and web photo search are disabled and labeled *"Not available in Demo Mode"*; AI outfit generation, styling previews, and Discover queries return pre-baked outputs labeled *"Sample preview (Demo Mode)"* without calling live APIs.
+- **Sandboxed Demo Mode (`?demo=true`)** — Loads a realistic 12-item sample closet, pre-populated Style Profile (`San Francisco, CA`), and 3 sample Saved Outfits from `src/data/demoWardrobe.ts` with inline SVG imagery, full browsing/filtering, local-only saved outfit edits/reordering, and a mocked rest-of-day weather pill/popover (`61°F`, `68°/51°`). Google Drive Sync, Clear All Data, product link lookup, and web photo search remain disabled and labeled *"Not available in Demo Mode"*; AI outfit generation, AI outfit feedback, styling previews, and Discover queries return pre-baked outputs labeled *"Sample preview (Demo Mode)"* without calling Google Drive, Open-Meteo, or Gemini.
 
 ---
 
@@ -35,7 +39,7 @@ Mobile (Pixel 10)
 ## Tech Stack & Architecture
 
 - **Frontend** — React 19, TypeScript, Vite 8, Tailwind CSS v4, `lucide-react`, `vite-plugin-pwa`, `@imgly/background-removal`
-- **Local Caching** — `IndexedDB` for compressed garment/reference image blobs; `localStorage` for `profile.json`, `wardrobe.json`, and Drive image version metadata (`modifiedTime`, `md5Checksum`)
+- **Local Caching** — `IndexedDB` for compressed garment/reference image blobs; `localStorage` for `profile.json`, `wardrobe.json`, Drive image version metadata (`modifiedTime`, `md5Checksum`), and active theme (`vc_theme`)
 - **Backend / Serverless API** — Vercel Serverless Functions under `api/` (also mounted by Express in `server.ts` for local/dev parity):
   - `api/owner-login.ts` — Verifies `OWNER_PASSCODE` and sets signed `vc_owner_session` cookie
   - `api/owner-status.ts` — Returns `{ authenticated: true | false }` from the session cookie
@@ -43,12 +47,13 @@ Mobile (Pixel 10)
   - `api/drive-token.ts` — Verifies `vc_owner_session` (returns `401` if invalid) and exchanges `GOOGLE_REFRESH_TOKEN` for short-lived Google Drive access tokens
   - `api/closet/extract-garment.ts` — Extracts structured garment metadata from uploaded photos
   - `api/closet/lookup-product.ts` — Parses product URLs or text descriptions into garment entries/variants
-  - `api/outfit/generate.ts` — Generates outfit combinations honoring category rules and weather
+  - `api/outfit/generate.ts` — Generates outfit combinations honoring category rules, local/rest-of-day weather, Style Profile context, and saved outfit signature exclusions
+  - `api/outfit/feedback.ts` — Generates concise 3–4 sentence text critiques for built or saved outfits from garment metadata and `style_profile` context
   - `api/outfit/style-preview.ts` — Produces styling, proportion, color harmony, and layering breakdowns
   - `api/discover/recommend.ts` — Generates wardrobe gap recommendations and buy-check verdicts
   - `api/_lib/ownerSession.ts` — Shared cookie signing/verification, CSRF origin check, and login throttle
   - `api/_lib/gemini.ts` — Shared `@google/genai` client and error handling
-- **Cloud Services** — Google Drive REST API v3 (`drive.file` scope), Firebase Auth (`firebase/auth` anonymous persistence used as the client cache namespace once owner auth succeeds), and Google Gemini API via `@google/genai` (`gemini-3.5-flash-lite` and `gemini-helium`).
+- **Cloud & External Services** — Google Drive REST API v3 (`drive.file` scope), Firebase Auth (`firebase/auth` anonymous persistence used as the client cache namespace once owner auth succeeds), Google Gemini API via `@google/genai` (`gemini-3.5-flash-lite` and `gemini-helium`), and Open-Meteo Geocoding + Forecast APIs (keyless, client-side, skipped in Demo Mode).
 
 ### Auth & Data Flow
 
@@ -56,8 +61,8 @@ Mobile (Pixel 10)
 Browser / Mobile PWA
   │
   ├── ?demo=true (or "Try Demo")
-  │     └── Loads src/data/demoWardrobe.ts directly in React state
-  │         (Skips /api/owner-status, /api/drive-token, Firebase Auth, Drive API, and Gemini)
+  │     └── Loads src/data/demoWardrobe.ts & mocked weather directly in React state
+  │         (Skips /api/owner-status, /api/drive-token, Firebase Auth, Drive API, Open-Meteo, and Gemini)
   │
   └── Normal Startup
         └── GET /api/owner-status (checks HttpOnly vc_owner_session cookie)
@@ -117,6 +122,17 @@ npm run clean    # Remove dist/ and server.js
 
 ## Security & Privacy
 
-- All personal wardrobe records and compressed photos remain in the owner's private `VirtualCloset/` Google Drive folder (`drive.file` scope).
+- All personal wardrobe records, Style Profile fields, Saved Outfits, and compressed photos remain in the owner's private `VirtualCloset/` Google Drive folder (`drive.file` scope).
 - Google OAuth client credentials and the refresh token stay strictly on the server; the browser only receives short-lived access tokens kept in memory after authentication.
 - `/api/drive-token` requires a valid HMAC-SHA256 signed `HttpOnly` cookie (`vc_owner_session`) and immediately returns `401 Unauthorized` when missing or invalid. Unauthenticated visitors cannot trigger token minting or load cached personal data and are shown the Sign-In / Try Demo screen instead.
+
+---
+
+## What's New in v1.1
+
+- **12 Semantic Light & Dark Themes** — Added 6 light (`Cream`, `Cool Neutral`, `Soft Sage`, `Terracotta`, `Oxblood`, `Lavender Mist`) and 6 dark (`Dark Slate`, `Midnight Navy`, `Forest Night`, `Espresso`, `Maroon Night`, `Obsidian`) themes with `localStorage` persistence, flash-free startup, and dynamic PWA `theme-color` / status bar updates.
+- **Style Profile (`style_profile`)** — Added optional `age`, `gender`, `skinTone`, `city`, `state`, and `stylePreferences` fields to `profile.json` (and Demo Mode) to personalize outfit generation, critiques, and recommendations while remaining backward-compatible with v1.0 Drive data.
+- **Rest-of-Day Local Weather Integration** — Connected Outfit Builder to the keyless Open-Meteo API with a `"Use local weather"` toggle, compact single-line forecast pill, interactive rest-of-day summary popover, AI layering/rain awareness, and sandboxed Demo Mode mock weather.
+- **Manual Outfit Builder & Saved Outfits** — Added a multi-select checklist modal to create and edit named outfits, touch-friendly up/down reordering plus desktop drag-and-drop, canonical signature deduplication during AI outfit generation, and 3 sample saved outfits in Demo Mode.
+- **On-Demand AI Outfit Feedback** — Added metadata-only stylist critiques (`POST /api/outfit/feedback`) for built and saved outfits with explicit request, refresh, and clear controls.
+- **Layout & Demo Mode Polish** — Condensed the Outfit Builder header controls and fixed mobile/Demo Mode header offset spacing so bottom modal and action buttons remain reachable across screen sizes.

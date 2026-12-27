@@ -241,10 +241,10 @@ export function PrepareGeminiTryOn({
   return (
     <section
       aria-labelledby="gemini-tryon-heading"
-      className="mt-4 rounded-xl border border-[#E5E1D8] bg-white px-3.5 py-3"
+      className="mt-4 rounded-xl border border-subtle bg-surface px-3.5 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="gemini-tryon-heading" className="text-sm font-semibold text-[#222222] sm:whitespace-nowrap">
+        <h3 id="gemini-tryon-heading" className="text-sm font-semibold text-primary sm:whitespace-nowrap">
           Prepare for Gemini Try-On
         </h3>
 
@@ -253,7 +253,7 @@ export function PrepareGeminiTryOn({
             type="button"
             onClick={() => void handleBuildSheet()}
             disabled={!hasItems || stitching}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#222222] px-3 text-xs font-medium text-white transition-colors hover:bg-[#3A3A3A] disabled:cursor-not-allowed disabled:bg-[#C8C3B8] whitespace-nowrap cursor-pointer md:min-h-[32px] md:px-2.5"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-btn-primary px-3 text-xs font-medium text-btn-primary-text transition-colors hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:bg-disabled whitespace-nowrap cursor-pointer md:min-h-[32px] md:px-2.5"
           >
             {stitching ? (
               <>
@@ -280,7 +280,7 @@ export function PrepareGeminiTryOn({
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleCopyPromptOnOpen}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#1E4E79] px-3 text-xs font-medium text-white transition-colors hover:bg-[#173E61] whitespace-nowrap md:min-h-[32px] md:px-2.5"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-accent-text transition-colors hover:bg-accent-hover whitespace-nowrap md:min-h-[32px] md:px-2.5"
             >
               {promptCopied ? (
                 <>
@@ -298,7 +298,7 @@ export function PrepareGeminiTryOn({
             <button
               type="button"
               disabled
-              className="inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-1.5 rounded-lg bg-[#C8C3B8] px-3 text-xs font-medium text-white whitespace-nowrap md:min-h-[32px] md:px-2.5"
+              className="inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-1.5 rounded-lg bg-disabled px-3 text-xs font-medium text-muted whitespace-nowrap md:min-h-[32px] md:px-2.5"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               Copy Prompt &amp; Open Gemini
@@ -313,7 +313,7 @@ export function PrepareGeminiTryOn({
           <div
             role="group"
             aria-label="Reference image format"
-            className="inline-flex rounded-lg bg-[#F1EDE5] p-0.5"
+            className="inline-flex rounded-lg bg-surface-hover p-0.5"
           >
             {(
               [
@@ -330,8 +330,8 @@ export function PrepareGeminiTryOn({
                   aria-pressed={active}
                   className={`min-h-[36px] rounded-md px-2.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap md:min-h-[28px] ${
                     active
-                      ? 'bg-white text-[#222222] shadow-xs'
-                      : 'text-[#5F5B53] hover:text-[#222222]'
+                      ? 'bg-surface text-primary shadow-xs'
+                      : 'text-secondary hover:text-primary'
                   }`}
                 >
                   {label}
@@ -339,7 +339,7 @@ export function PrepareGeminiTryOn({
               );
             })}
           </div>
-          <span className="text-[11px] text-[#78736A]">
+          <span className="text-[11px] text-muted">
             {separatePersonImage
               ? 'Attach Image 1 (photo) + Image 2 (garments) for best likeness'
               : 'Large left portrait panel + clean garment grid on right'}
@@ -349,9 +349,9 @@ export function PrepareGeminiTryOn({
 
       {/* Separate Full-Resolution Personal Photo Actions */}
       {separatePersonImage && frontRefImg && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#1E4E79]/25 bg-[#F4F7FA] p-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/25 bg-accent-soft p-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-[#1E4E79]/30 bg-white">
+            <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-accent/30 bg-surface">
               <img
                 src={frontRefImg}
                 alt="Full-resolution personal reference photo"
@@ -359,11 +359,11 @@ export function PrepareGeminiTryOn({
               />
             </div>
             <div className="min-w-0">
-              <p className="flex items-center gap-1 text-xs font-semibold text-[#1E4E79]">
+              <p className="flex items-center gap-1 text-xs font-semibold text-accent">
                 <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 Image 1: Personal Reference Photo
               </p>
-              <p className="text-[11px] text-[#5F5B53]">
+              <p className="text-[11px] text-secondary">
                 Full native resolution — no downscaling or collage cropping
               </p>
             </div>
@@ -374,7 +374,7 @@ export function PrepareGeminiTryOn({
               type="button"
               onClick={() => void handleCopyPersonPhoto()}
               disabled={copyingPerson}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E4E79]/40 bg-white px-3 text-xs font-medium text-[#1E4E79] transition-colors hover:border-[#1E4E79] disabled:opacity-60 cursor-pointer md:min-h-[34px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-accent/40 bg-surface px-3 text-xs font-medium text-accent transition-colors hover:border-accent disabled:opacity-60 cursor-pointer md:min-h-[34px]"
             >
               {copyingPerson ? (
                 <>
@@ -396,7 +396,7 @@ export function PrepareGeminiTryOn({
             <button
               type="button"
               onClick={() => void handleDownloadPersonPhoto()}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#1E4E79]/40 bg-white px-3 text-xs font-medium text-[#1E4E79] transition-colors hover:border-[#1E4E79] cursor-pointer md:min-h-[34px]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-accent/40 bg-surface px-3 text-xs font-medium text-accent transition-colors hover:border-accent cursor-pointer md:min-h-[34px]"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               Download Photo
@@ -407,13 +407,13 @@ export function PrepareGeminiTryOn({
 
       {/* Stitched Canvas Preview + Copy Image / Download Fallback */}
       {sheet && (
-        <div className="mt-3.5 rounded-lg border border-[#EFEBE3] bg-[#FAF9F6] p-3">
+        <div className="mt-3.5 rounded-lg border border-subtle bg-recessed p-3">
           {separatePersonImage && (
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#5F5B53]">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">
               Image 2: Garments Reference Sheet
             </p>
           )}
-          <div className="overflow-hidden rounded-md border border-[#E5E1D8] bg-[#F7F5F0]">
+          <div className="overflow-hidden rounded-md border border-subtle bg-app">
             <img
               src={sheet.dataUrl}
               alt={
@@ -425,18 +425,18 @@ export function PrepareGeminiTryOn({
             />
           </div>
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-mono-tabular text-[#78736A]">
+            <span className="text-[11px] font-mono-tabular text-muted">
               {sheet.width} × {sheet.height}px PNG
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopyImage()}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-3 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] cursor-pointer md:min-h-[34px]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-3 text-xs font-medium text-primary transition-colors hover:border-primary cursor-pointer md:min-h-[34px]"
               >
                 {imageCopied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#1E4E79]" aria-hidden="true" />
+                    <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                     Copied
                   </>
                 ) : (
@@ -449,7 +449,7 @@ export function PrepareGeminiTryOn({
               <button
                 type="button"
                 onClick={handleDownloadImage}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-3 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] cursor-pointer md:min-h-[34px]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-3 text-xs font-medium text-primary transition-colors hover:border-primary cursor-pointer md:min-h-[34px]"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {separatePersonImage ? 'Download Garments' : 'Download'}
@@ -460,23 +460,23 @@ export function PrepareGeminiTryOn({
       )}
 
       {statusMsg && (
-        <p className="mt-2.5 text-xs font-medium text-[#1E4E79]" role="status">
+        <p className="mt-2.5 text-xs font-medium text-accent" role="status">
           {statusMsg}
         </p>
       )}
       {errorMsg && (
-        <p className="mt-2.5 rounded-lg bg-[#FEF3F2] px-3 py-2 text-xs text-[#B42318]">
+        <p className="mt-2.5 rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
           {errorMsg}
         </p>
       )}
 
       {/* Collapsible prompt preview so users can inspect or manually copy */}
       {hasItems && (
-        <details className="mt-3 border-t border-[#EFEBE3] pt-2.5">
-          <summary className="cursor-pointer text-xs font-medium text-[#5F5B53] hover:text-[#222222]">
+        <details className="mt-3 border-t border-subtle pt-2.5">
+          <summary className="cursor-pointer text-xs font-medium text-secondary hover:text-primary">
             View generated Gemini prompt
           </summary>
-          <pre className="mt-2 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] p-3 font-sans text-xs leading-relaxed text-[#222222]">
+          <pre className="mt-2 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-lg border border-subtle bg-recessed p-3 font-sans text-xs leading-relaxed text-primary">
             {geminiPrompt}
           </pre>
         </details>

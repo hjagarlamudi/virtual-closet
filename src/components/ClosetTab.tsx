@@ -131,7 +131,7 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative aspect-[3/4] w-44 overflow-hidden rounded-lg border border-[#E5E1D8] sm:w-48">
+      <div className="relative aspect-[3/4] w-44 overflow-hidden rounded-lg border border-subtle sm:w-48">
         <GarmentThumbnail
           src={previewSrc ?? imageSrc}
           version={imageVersion}
@@ -142,7 +142,7 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
           className="h-full w-full"
         />
         {photoBusy && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#F7F5F0]/80 text-xs font-medium text-[#222222]">
+          <div className="absolute inset-0 flex items-center justify-center bg-app/80 text-xs font-medium text-primary">
             Updating...
           </div>
         )}
@@ -152,7 +152,7 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
           type="button"
           disabled={photoBusy || searchingPhoto}
           onClick={onTakePhoto}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] disabled:opacity-50 cursor-pointer md:hidden"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:border-primary disabled:opacity-50 cursor-pointer md:hidden"
         >
           <Camera className="h-3.5 w-3.5" aria-hidden="true" />
           Take Photo
@@ -161,7 +161,7 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
           type="button"
           disabled={photoBusy || searchingPhoto}
           onClick={onPickGallery}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] disabled:opacity-50 cursor-pointer md:min-h-[34px]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:border-primary disabled:opacity-50 cursor-pointer md:min-h-[34px]"
         >
           <ImagePlus className="h-3.5 w-3.5 md:h-3 md:w-3" aria-hidden="true" />
           Gallery
@@ -171,7 +171,7 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
           disabled={photoBusy || searchingPhoto || demoMode}
           title={demoMode ? 'Not available in Demo Mode' : undefined}
           onClick={onSearchWebPhoto}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E4E79] transition-colors hover:border-[#1E4E79] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer md:min-h-[34px]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-accent transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer md:min-h-[34px]"
         >
           {searchingPhoto ? (
             <>
@@ -193,14 +193,14 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
               setPreviewSrc(null);
               onClearPhotoClick();
             }}
-            className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-[#5F5B53] hover:text-[#B42318] disabled:opacity-50 cursor-pointer md:min-h-[34px]"
+            className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-secondary hover:text-danger-text disabled:opacity-50 cursor-pointer md:min-h-[34px]"
           >
             Use icon
           </button>
         )}
       </div>
       {demoMode && (
-        <p className="text-[11px] text-[#78736A]">
+        <p className="text-[11px] text-muted">
           Web photo search · Not available in Demo Mode
         </p>
       )}
@@ -220,7 +220,7 @@ const InspectorPhotoStudio = memo(function InspectorPhotoStudio({
         </div>
       )}
       {photoError && (
-        <p className="rounded-lg bg-[#FEF3F2] px-2.5 py-1.5 text-center text-xs text-[#B42318]">
+        <p className="rounded-lg bg-danger-bg px-2.5 py-1.5 text-center text-xs text-danger-text">
           {photoError}
         </p>
       )}
@@ -251,10 +251,10 @@ const ClosetGridCard = memo(function ClosetGridCard({
     <button
       type="button"
       onClick={() => onSelect(item.item_id)}
-      className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-white text-left transition-all duration-150 cursor-pointer ${
+      className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-surface text-left transition-all duration-150 cursor-pointer ${
         isSelected
-          ? 'border-[#1E4E79] ring-2 ring-[#1E4E79]/15'
-          : 'border-[#E5E1D8] hover:-translate-y-0.5 hover:border-[#CFC8B9]'
+          ? 'border-accent ring-2 ring-accent/15'
+          : 'border-subtle hover:-translate-y-0.5 hover:border-strong'
       }`}
     >
       <GarmentThumbnail
@@ -267,14 +267,14 @@ const ClosetGridCard = memo(function ClosetGridCard({
         className="aspect-[3/4] w-full"
       />
       <div className="flex flex-1 flex-col p-3">
-        <span className="line-clamp-2 text-sm font-medium leading-snug text-[#222222]">
+        <span className="line-clamp-2 text-sm font-medium leading-snug text-primary">
           {label}
         </span>
-        <span className="mt-1.5 text-xs text-[#5F5B53] font-mono-tabular">
+        <span className="mt-1.5 text-xs text-secondary font-mono-tabular">
           {item.tag_size ? `Size ${item.tag_size} · ` : ''}Qty {qty}
         </span>
         {matSummary && (
-          <span className="mt-1 truncate text-[11px] text-[#78736A]">
+          <span className="mt-1 truncate text-[11px] text-muted">
             {matSummary}
           </span>
         )}
@@ -299,10 +299,10 @@ const ClosetListRow = memo(function ClosetListRow({
       type="button"
       onClick={() => onSelect(item.item_id)}
       className={`flex w-full items-center gap-4 px-4 py-3 text-left transition-colors cursor-pointer ${
-        isSelected ? 'bg-[#1E4E79]/[0.06]' : 'hover:bg-[#FAF9F6]'
+        isSelected ? 'bg-accent/[0.08]' : 'hover:bg-recessed'
       }`}
     >
-      <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-[#EAE5DC]">
+      <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-subtle">
         <GarmentThumbnail
           src={imgSrc}
           version={imgVersion}
@@ -315,12 +315,12 @@ const ClosetListRow = memo(function ClosetListRow({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-[#222222]">
+        <p className="truncate text-sm font-medium text-primary">
           {label}
         </p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#5F5B53]">
+        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-secondary">
           <span
-            className="inline-block h-2 w-2 rounded-full border border-black/10"
+            className="inline-block h-2 w-2 rounded-full border border-primary/15"
             style={{ backgroundColor: COLOR_SWATCHES[item.color_family] }}
             aria-hidden="true"
           />
@@ -334,13 +334,13 @@ const ClosetListRow = memo(function ClosetListRow({
             </span>
           )}
         </p>
-        <p className="mt-1 text-xs font-mono-tabular text-[#5F5B53] sm:hidden">
+        <p className="mt-1 text-xs font-mono-tabular text-secondary sm:hidden">
           {item.tag_size ? `Size ${item.tag_size} · ` : ''}Qty {qty}
         </p>
       </div>
-      <div className="hidden shrink-0 text-right text-xs font-mono-tabular text-[#5F5B53] sm:block">
+      <div className="hidden shrink-0 text-right text-xs font-mono-tabular text-secondary sm:block">
         {item.tag_size && <div>Size {item.tag_size}</div>}
-        <div className="text-[#78736A]">Qty {qty}</div>
+        <div className="text-muted">Qty {qty}</div>
       </div>
     </button>
   );
@@ -704,21 +704,21 @@ const InspectorPanel = memo(function InspectorPanel({
   const hasCustomSubType = draft.subcategory && !subTypeOptions.includes(draft.subcategory);
 
   return (
-    <form ref={panelRef} onSubmit={handleSave} className="flex h-full flex-col bg-white">
+    <form ref={panelRef} onSubmit={handleSave} className="flex h-full flex-col bg-surface">
       {/* Top Bar: Inline Editable Title (no item_id shown) */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#E5E1D8] px-4 py-3.5 sm:px-5">
+      <div className="flex items-center justify-between gap-2 border-b border-subtle px-4 py-3.5 sm:px-5">
         <input
           type="text"
           value={draft.title ?? ''}
           onChange={(e) => setField('title', e.target.value)}
           placeholder={autoLabel}
           aria-label="Edit garment title"
-          className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-display text-lg font-medium text-[#222222] placeholder:text-[#222222] outline-none transition-colors hover:border-[#E5E1D8] focus:border-[#1E4E79] focus:bg-[#FAF9F6]"
+          className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 font-display text-lg font-medium text-primary placeholder:text-primary outline-none transition-colors hover:border-subtle focus:border-accent focus:bg-recessed"
         />
         <button
           type="button"
           onClick={onClose}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#5F5B53] transition-colors hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer md:h-9 md:w-9"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-surface-hover hover:text-primary cursor-pointer md:h-9 md:w-9"
           aria-label="Close inspector"
         >
           <X className="h-5 w-5" />
@@ -771,7 +771,7 @@ const InspectorPanel = memo(function InspectorPanel({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="block text-xs font-medium text-[#5F5B53]">Category</span>
+            <span className="block text-xs font-medium text-secondary">Category</span>
             <select
               value={draft.category}
               onChange={(e) => {
@@ -782,7 +782,7 @@ const InspectorPanel = memo(function InspectorPanel({
                   subcategory: CATEGORY_SUBTYPES[nextCat][0] ?? '',
                 }));
               }}
-              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79]"
+              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary outline-none focus:border-accent"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -793,11 +793,11 @@ const InspectorPanel = memo(function InspectorPanel({
           </label>
 
           <label className="block">
-            <span className="block text-xs font-medium text-[#5F5B53]">Subcategory</span>
+            <span className="block text-xs font-medium text-secondary">Subcategory</span>
             <select
               value={draft.subcategory}
               onChange={(e) => setField('subcategory', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] capitalize outline-none focus:border-[#1E4E79]"
+              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary capitalize outline-none focus:border-accent"
             >
               {hasCustomSubType && <option value={draft.subcategory}>{draft.subcategory}</option>}
               {subTypeOptions.map((st) => (
@@ -811,21 +811,21 @@ const InspectorPanel = memo(function InspectorPanel({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="block text-xs font-medium text-[#5F5B53]">Brand</span>
+            <span className="block text-xs font-medium text-secondary">Brand</span>
             <input
               type="text"
               value={draft.brand}
               onChange={(e) => setField('brand', e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79]"
+              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary outline-none focus:border-accent"
             />
           </label>
 
           <label className="block">
-            <span className="block text-xs font-medium text-[#5F5B53]">Color Family</span>
+            <span className="block text-xs font-medium text-secondary">Color Family</span>
             <select
               value={draft.color_family}
               onChange={(e) => setField('color_family', e.target.value as ColorFamily)}
-              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] capitalize outline-none focus:border-[#1E4E79]"
+              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary capitalize outline-none focus:border-accent"
             >
               {COLOR_FAMILIES.map((cf) => (
                 <option key={cf} value={cf}>
@@ -837,30 +837,30 @@ const InspectorPanel = memo(function InspectorPanel({
         </div>
 
         <label className="block">
-          <span className="block text-xs font-medium text-[#5F5B53]">Color Note</span>
+          <span className="block text-xs font-medium text-secondary">Color Note</span>
           <input
             type="text"
             value={draft.color_note}
             onChange={(e) => setField('color_note', e.target.value)}
             placeholder="khaki brown"
-            className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79]"
+            className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary outline-none focus:border-accent"
           />
         </label>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="block text-xs font-medium text-[#5F5B53]">Tag Size</span>
+            <span className="block text-xs font-medium text-secondary">Tag Size</span>
             <input
               type="text"
               value={draft.tag_size}
               onChange={(e) => setField('tag_size', e.target.value)}
               placeholder="34x32"
-              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79]"
+              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary font-mono-tabular outline-none focus:border-accent"
             />
           </label>
 
           <label className="block">
-            <span className="block text-xs font-medium text-[#5F5B53]">Quantity</span>
+            <span className="block text-xs font-medium text-secondary">Quantity</span>
             <input
               type="number"
               min={1}
@@ -871,15 +871,15 @@ const InspectorPanel = memo(function InspectorPanel({
                 const val = e.target.value;
                 setField('quantity', val === '' ? '' : Number(val));
               }}
-              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79]"
+              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary font-mono-tabular outline-none focus:border-accent"
             />
           </label>
         </div>
 
         {/* Materials */}
-        <div className="border-t border-[#EFEBE3] pt-4">
+        <div className="border-t border-subtle pt-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#222222]">Materials</span>
+            <span className="text-xs font-semibold text-primary">Materials</span>
             <button
               type="button"
               onClick={() =>
@@ -888,13 +888,13 @@ const InspectorPanel = memo(function InspectorPanel({
                   materials: [...prev.materials, { fiber: '', pct: '' }],
                 }))
               }
-              className="inline-flex min-h-[44px] items-center text-xs font-medium text-[#1E4E79] hover:underline cursor-pointer md:min-h-0"
+              className="inline-flex min-h-[44px] items-center text-xs font-medium text-accent hover:underline cursor-pointer md:min-h-0"
             >
               + Add fiber
             </button>
           </div>
           {draft.materials.length === 0 ? (
-            <p className="mt-2 text-xs text-[#78736A]">No fabric specs recorded yet.</p>
+            <p className="mt-2 text-xs text-muted">No fabric specs recorded yet.</p>
           ) : (
             <div className="mt-2 space-y-2">
               {draft.materials.map((m, idx) => (
@@ -904,7 +904,7 @@ const InspectorPanel = memo(function InspectorPanel({
                     value={m.fiber}
                     onChange={(e) => updateMaterial(idx, { fiber: e.target.value })}
                     placeholder="cotton"
-                    className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79] md:min-h-0 md:py-1.5"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary outline-none focus:border-accent md:min-h-0 md:py-1.5"
                   />
                   <div className="flex shrink-0 items-center gap-1">
                     <input
@@ -917,9 +917,9 @@ const InspectorPanel = memo(function InspectorPanel({
                         const val = e.target.value;
                         updateMaterial(idx, { pct: val === '' ? '' : Number(val) });
                       }}
-                      className="min-h-[44px] w-16 rounded-lg border border-[#E5E1D8] bg-white px-2 py-2 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79] md:min-h-0 md:py-1.5"
+                      className="min-h-[44px] w-16 rounded-lg border border-subtle bg-surface px-2 py-2 text-sm text-primary font-mono-tabular outline-none focus:border-accent md:min-h-0 md:py-1.5"
                     />
-                    <span className="text-xs text-[#5F5B53]">%</span>
+                    <span className="text-xs text-secondary">%</span>
                   </div>
                   <button
                     type="button"
@@ -929,7 +929,7 @@ const InspectorPanel = memo(function InspectorPanel({
                         materials: prev.materials.filter((_, i) => i !== idx),
                       }))
                     }
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#78736A] hover:bg-[#F1EDE5] hover:text-[#B42318] cursor-pointer md:h-8 md:w-8"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-danger-text cursor-pointer md:h-8 md:w-8"
                     aria-label="Remove fiber"
                   >
                     <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
@@ -941,28 +941,28 @@ const InspectorPanel = memo(function InspectorPanel({
         </div>
 
         {/* Strictly User-Driven Additional Notes */}
-        <label className="block border-t border-[#EFEBE3] pt-4">
-          <span className="block text-xs font-semibold text-[#222222]">Additional Notes</span>
+        <label className="block border-t border-subtle pt-4">
+          <span className="block text-xs font-semibold text-primary">Additional Notes</span>
           <textarea
             rows={2}
             value={draft.notes ?? ''}
             onChange={(e) => setField('notes', e.target.value)}
             placeholder="Optional details (e.g. zip-off convertible legs, hang dry only)"
-            className="mt-1.5 w-full resize-none rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] placeholder:text-[#8F897F] outline-none focus:border-[#1E4E79]"
+            className="mt-1.5 w-full resize-none rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary placeholder:text-muted outline-none focus:border-accent"
           />
         </label>
 
         {/* Collapsible Optional Measurements */}
-        <div className="border-t border-[#EFEBE3] pt-4">
+        <div className="border-t border-subtle pt-4">
           <button
             type="button"
             onClick={() => setShowMeasurements((s) => !s)}
-            className="flex min-h-[44px] w-full items-center justify-between text-left text-xs font-semibold text-[#222222] cursor-pointer md:min-h-0"
+            className="flex min-h-[44px] w-full items-center justify-between text-left text-xs font-semibold text-primary cursor-pointer md:min-h-0"
             aria-expanded={showMeasurements}
           >
             <span>Optional Measurements (in)</span>
             <ChevronDown
-              className={`h-4 w-4 text-[#5F5B53] transition-transform ${
+              className={`h-4 w-4 text-secondary transition-transform ${
                 showMeasurements ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
@@ -980,14 +980,14 @@ const InspectorPanel = memo(function InspectorPanel({
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="block">
-                  <span className="block text-[11px] text-[#5F5B53]">{label}</span>
+                  <span className="block text-[11px] text-secondary">{label}</span>
                   <input
                     type="number"
                     step="0.25"
                     inputMode="decimal"
                     value={draft.measurements[key] ?? ''}
                     onChange={(e) => setMeasurement(key, e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2 py-1.5 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79]"
+                    className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2 py-1.5 text-sm text-primary font-mono-tabular outline-none focus:border-accent"
                   />
                 </label>
               ))}
@@ -997,11 +997,11 @@ const InspectorPanel = memo(function InspectorPanel({
       </div>
 
       {/* Bottom Action Bar: Red Delete + Blue Save Changes + Copy/Duplicate icon */}
-      <div className="pb-modal-safe flex items-center gap-2.5 border-t border-[#E5E1D8] bg-[#FAF9F6] px-4 pt-3.5 sm:px-5 lg:pb-3.5">
+      <div className="pb-modal-safe flex items-center gap-2.5 border-t border-subtle bg-recessed px-4 pt-3.5 sm:px-5 lg:pb-3.5">
         <button
           type="button"
           onClick={() => onRequestDelete(item)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#B42318] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#912018] whitespace-nowrap cursor-pointer"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-danger-hover whitespace-nowrap cursor-pointer"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           Delete
@@ -1009,7 +1009,7 @@ const InspectorPanel = memo(function InspectorPanel({
         <button
           type="submit"
           disabled={saving || photoBusy}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#1E4E79] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#173E61] disabled:cursor-not-allowed disabled:bg-[#C8C3B8] whitespace-nowrap cursor-pointer"
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-text transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-disabled whitespace-nowrap cursor-pointer"
         >
           {saving ? 'Saving...' : 'Save Changes'}
         </button>
@@ -1038,7 +1038,7 @@ const InspectorPanel = memo(function InspectorPanel({
               setDuplicating(false);
             }
           }}
-          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg border border-[#D5CFC2] bg-white text-[#222222] transition-colors hover:border-[#222222] hover:bg-[#F1EDE5] disabled:opacity-50 cursor-pointer"
+          className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-lg border border-strong bg-surface text-primary transition-colors hover:border-primary hover:bg-surface-hover disabled:opacity-50 cursor-pointer"
         >
           <Copy className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -1227,15 +1227,15 @@ export const ClosetTab = memo(function ClosetTab({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] lg:flex lg:h-[calc(100vh-64px)] lg:overflow-hidden">
+    <div className="mx-auto w-full max-w-[1440px] lg:flex lg:min-h-0 lg:flex-1 lg:overflow-hidden">
       {/* Left Column (~65%): Fixed Search/Filter/Add + Independently Scrollable Grid/List */}
-      <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:w-[65%] lg:overflow-hidden lg:border-r lg:border-[#E5E1D8]">
+      <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:w-[65%] lg:overflow-hidden lg:border-r lg:border-subtle">
         {/* Toolbar */}
-        <div className="top-below-mobile-header sticky z-20 shrink-0 border-b border-[#E5E1D8] bg-[#F7F5F0]/95 px-4 py-3.5 backdrop-blur-sm sm:px-6 lg:static">
+        <div className="top-below-mobile-header sticky z-20 shrink-0 border-b border-subtle bg-app/95 px-4 py-3.5 backdrop-blur-sm sm:px-6 lg:static">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:items-center">
             <div className="relative w-full sm:w-auto sm:min-w-[180px] sm:flex-1">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78736A]"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
                 aria-hidden="true"
               />
               <input
@@ -1243,18 +1243,18 @@ export const ClosetTab = memo(function ClosetTab({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search title, brand, color, category, or subcategory"
-                className="min-h-[44px] w-full rounded-lg border border-[#E5E1D8] bg-white pl-9 pr-3 text-sm text-[#222222] placeholder:text-[#8F897F] outline-none transition-colors focus:border-[#1E4E79] md:min-h-[42px]"
+                className="min-h-[44px] w-full rounded-lg border border-subtle bg-surface pl-9 pr-3 text-sm text-primary placeholder:text-muted outline-none transition-colors focus:border-accent md:min-h-[42px]"
               />
             </div>
 
             <div className="flex w-full items-center gap-2 sm:contents">
               {/* Sort Selector + Direction */}
-              <div className="flex shrink-0 items-center rounded-lg border border-[#E5E1D8] bg-white">
+              <div className="flex shrink-0 items-center rounded-lg border border-subtle bg-surface">
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortKey)}
                   aria-label="Sort items by"
-                  className="min-h-[44px] rounded-l-lg bg-transparent pl-3 pr-2 text-xs font-medium text-[#222222] outline-none cursor-pointer md:min-h-[40px]"
+                  className="min-h-[44px] rounded-l-lg bg-transparent pl-3 pr-2 text-xs font-medium text-primary outline-none cursor-pointer md:min-h-[40px]"
                 >
                   <option value="added">Added</option>
                   <option value="alphabetical">A–Z</option>
@@ -1265,7 +1265,7 @@ export const ClosetTab = memo(function ClosetTab({
                   onClick={() => setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))}
                   title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
                   aria-label={`Toggle sort direction (${sortDir === 'asc' ? 'ascending' : 'descending'})`}
-                  className="flex min-h-[44px] w-10 items-center justify-center border-l border-[#E5E1D8] text-[#5F5B53] hover:bg-[#F7F5F0] hover:text-[#222222] rounded-r-lg cursor-pointer sm:w-11 md:min-h-[40px] md:w-9"
+                  className="flex min-h-[44px] w-10 items-center justify-center border-l border-subtle text-secondary hover:bg-surface-hover hover:text-primary rounded-r-lg cursor-pointer sm:w-11 md:min-h-[40px] md:w-9"
                 >
                   {sortDir === 'asc' ? (
                     <ArrowUp className="h-3.5 w-3.5" />
@@ -1279,7 +1279,7 @@ export const ClosetTab = memo(function ClosetTab({
               <div
                 role="group"
                 aria-label="View mode"
-                className="inline-flex shrink-0 rounded-lg border border-[#E5E1D8] bg-white p-0.5"
+                className="inline-flex shrink-0 rounded-lg border border-subtle bg-surface p-0.5"
               >
                 <button
                   type="button"
@@ -1289,8 +1289,8 @@ export const ClosetTab = memo(function ClosetTab({
                   aria-pressed={viewMode === 'grid'}
                   className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors cursor-pointer md:h-9 md:w-9 ${
                     viewMode === 'grid'
-                      ? 'bg-[#222222] text-white'
-                      : 'text-[#5F5B53] hover:text-[#222222]'
+                      ? 'bg-btn-primary text-btn-primary-text'
+                      : 'text-secondary hover:text-primary'
                   }`}
                 >
                   <LayoutGrid className="h-4 w-4" />
@@ -1303,8 +1303,8 @@ export const ClosetTab = memo(function ClosetTab({
                   aria-pressed={viewMode === 'list'}
                   className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors cursor-pointer md:h-9 md:w-9 ${
                     viewMode === 'list'
-                      ? 'bg-[#222222] text-white'
-                      : 'text-[#5F5B53] hover:text-[#222222]'
+                      ? 'bg-btn-primary text-btn-primary-text'
+                      : 'text-secondary hover:text-primary'
                   }`}
                 >
                   <List className="h-4 w-4" />
@@ -1314,7 +1314,7 @@ export const ClosetTab = memo(function ClosetTab({
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="ml-auto inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#1E4E79] px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#173E61] whitespace-nowrap cursor-pointer sm:ml-0 sm:px-4 md:min-h-[42px]"
+                className="ml-auto inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-text transition-colors hover:bg-accent-hover whitespace-nowrap cursor-pointer sm:ml-0 sm:px-4 md:min-h-[42px]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 <span>Add Item</span>
@@ -1337,8 +1337,8 @@ export const ClosetTab = memo(function ClosetTab({
               onClick={() => handleSelectCategory('all')}
               className={`min-h-[44px] shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer md:min-h-[34px] ${
                 selectedCategory === 'all'
-                  ? 'bg-[#222222] text-white'
-                  : 'bg-[#ECE7DD] text-[#4E4A43] hover:bg-[#E2DCD0]'
+                  ? 'bg-btn-primary text-btn-primary-text'
+                  : 'bg-track text-secondary hover:bg-active'
               }`}
             >
               All ({wardrobe.items.length})
@@ -1352,8 +1352,8 @@ export const ClosetTab = memo(function ClosetTab({
                   onClick={() => handleSelectCategory(cat)}
                   className={`min-h-[44px] shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer md:min-h-[34px] ${
                     selectedCategory === cat
-                      ? 'bg-[#222222] text-white'
-                      : 'bg-[#ECE7DD] text-[#4E4A43] hover:bg-[#E2DCD0]'
+                      ? 'bg-btn-primary text-btn-primary-text'
+                      : 'bg-track text-secondary hover:bg-active'
                   }`}
                 >
                   {CATEGORY_LABELS[cat]}
@@ -1367,24 +1367,24 @@ export const ClosetTab = memo(function ClosetTab({
         {/* Scrollable Grid or List Area */}
         <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
           {wardrobe.items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D5CFC2] bg-white/60 px-6 py-16 text-center">
-              <p className="font-display text-lg text-[#222222]">Your closet is empty</p>
-              <p className="mt-1 max-w-[36ch] text-sm text-[#5F5B53]">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-strong bg-surface/60 px-6 py-16 text-center">
+              <p className="font-display text-lg text-primary">Your closet is empty</p>
+              <p className="mt-1 max-w-[36ch] text-sm text-secondary">
                 Snap a garment photo, paste a product link, or enter a few basics to build your wardrobe.
               </p>
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#1E4E79] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#173E61] cursor-pointer md:min-h-[40px]"
+                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-text transition-colors hover:bg-accent-hover cursor-pointer md:min-h-[40px]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Add First Item
               </button>
             </div>
           ) : filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D5CFC2] bg-white/60 px-6 py-16 text-center">
-              <p className="font-display text-lg text-[#222222]">No matching garments</p>
-              <p className="mt-1 text-sm text-[#5F5B53]">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-strong bg-surface/60 px-6 py-16 text-center">
+              <p className="font-display text-lg text-primary">No matching garments</p>
+              <p className="mt-1 text-sm text-secondary">
                 Try clearing your search or switching categories.
               </p>
               <button
@@ -1393,7 +1393,7 @@ export const ClosetTab = memo(function ClosetTab({
                   setSearchQuery('');
                   setSelectedCategory('all');
                 }}
-                className="mt-4 min-h-[44px] rounded-lg border border-[#D5CFC2] bg-white px-4 py-2 text-xs font-medium text-[#222222] hover:border-[#222222] cursor-pointer md:min-h-[40px]"
+                className="mt-4 min-h-[44px] rounded-lg border border-strong bg-surface px-4 py-2 text-xs font-medium text-primary hover:border-primary cursor-pointer md:min-h-[40px]"
               >
                 Reset Filters
               </button>
@@ -1412,7 +1412,7 @@ export const ClosetTab = memo(function ClosetTab({
               ))}
             </div>
           ) : (
-            <div className="divide-y divide-[#EFEBE3] overflow-hidden rounded-xl border border-[#E5E1D8] bg-white">
+            <div className="divide-y divide-subtle overflow-hidden rounded-xl border border-subtle bg-surface">
               {filteredItems.map((item) => (
                 <ClosetListRow
                   key={item.item_id}
@@ -1445,8 +1445,8 @@ export const ClosetTab = memo(function ClosetTab({
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-            <p className="font-display text-xl text-[#222222]">Garment Inspector</p>
-            <p className="mt-2 max-w-[26ch] text-sm leading-relaxed text-[#78736A]">
+            <p className="font-display text-xl text-primary">Garment Inspector</p>
+            <p className="mt-2 max-w-[26ch] text-sm leading-relaxed text-muted">
               Select any piece from your closet to edit its title, quantity, materials, notes, duplicate it, or remove it.
             </p>
           </div>
@@ -1456,13 +1456,13 @@ export const ClosetTab = memo(function ClosetTab({
       {/* Mobile Full-Screen Bottom Drawer Inspector */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-[#222222]/40 backdrop-blur-[2px] lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-end bg-scrim backdrop-blur-[2px] lg:hidden"
           role="dialog"
           aria-modal="true"
         >
-          <div className="animate-drawer-up flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl">
+          <div className="animate-drawer-up flex h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-xl">
             <div className="flex justify-center pt-2.5 pb-1">
-              <div className="h-1 w-10 rounded-full bg-[#D5CFC2]" aria-hidden="true" />
+              <div className="h-1 w-10 rounded-full bg-strong" aria-hidden="true" />
             </div>
             <div className="min-h-0 flex-1 overflow-hidden">
               <InspectorPanel
@@ -1497,30 +1497,30 @@ export const ClosetTab = memo(function ClosetTab({
       {/* Delete Confirmation Modal */}
       {pendingDelete && (
         <div
-          className="pb-modal-safe fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#222222]/45 p-4 backdrop-blur-[2px]"
+          className="pb-modal-safe fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-scrim p-4 backdrop-blur-[2px]"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="delete-confirm-title"
         >
-          <div className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-xl border border-[#E5E1D8] bg-white p-6 shadow-xl">
-            <h3 id="delete-confirm-title" className="font-display text-lg font-medium text-[#222222]">
+          <div className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-xl border border-subtle bg-surface p-6 shadow-xl">
+            <h3 id="delete-confirm-title" className="font-display text-lg font-medium text-primary">
               Delete garment?
             </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#5F5B53]">
-              This permanently removes <strong className="text-[#222222]">{formatItemLabel(pendingDelete)}</strong> and its saved photo from your VirtualCloset/ Google Drive folder and local cache.
+            <p className="mt-2 text-sm leading-relaxed text-secondary">
+              This permanently removes <strong className="text-primary">{formatItemLabel(pendingDelete)}</strong> and its saved photo from your VirtualCloset/ Google Drive folder and local cache.
             </p>
             <div className="mt-5 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setPendingDelete(null)}
-                className="min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium text-[#5F5B53] hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer md:min-h-[42px]"
+                className="min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium text-secondary hover:bg-surface-hover hover:text-primary cursor-pointer md:min-h-[42px]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => void confirmDelete()}
-                className="min-h-[44px] rounded-lg bg-[#B42318] px-4 py-2 text-sm font-medium text-white hover:bg-[#912018] cursor-pointer md:min-h-[42px]"
+                className="min-h-[44px] rounded-lg bg-danger px-4 py-2 text-sm font-medium text-white hover:bg-danger-hover cursor-pointer md:min-h-[42px]"
               >
                 Delete Item
               </button>

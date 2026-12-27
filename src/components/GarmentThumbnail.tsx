@@ -30,7 +30,7 @@ function CategoryIllustration({
 
   return (
     <div
-      className={`flex h-full w-full flex-col items-center justify-center bg-[#F1EDE5] select-none ${
+      className={`flex h-full w-full flex-col items-center justify-center bg-surface-hover select-none ${
         compact ? 'p-1' : 'p-3'
       }`}
     >
@@ -258,7 +258,7 @@ function CategoryIllustration({
         )}
       </svg>
       {!compact && (
-        <span className="mt-1.5 shrink-0 text-xs font-medium tracking-wide text-[#78736A] capitalize">
+        <span className="mt-1.5 shrink-0 text-xs font-medium tracking-wide text-muted capitalize">
           {subType}
         </span>
       )}
@@ -285,7 +285,7 @@ export const GarmentThumbnail = memo(function GarmentThumbnail({
 
   if (!renderedSrc || failed) {
     return (
-      <div className={`relative overflow-hidden bg-[#F1EDE5] ${className}`}>
+      <div className={`relative overflow-hidden bg-surface-hover ${className}`}>
         <CategoryIllustration
           category={category}
           subType={subType}
@@ -297,7 +297,7 @@ export const GarmentThumbnail = memo(function GarmentThumbnail({
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#F1EDE5] ${className}`}>
+    <div className={`relative overflow-hidden bg-surface-hover ${className}`}>
       <img
         key={`${renderedSrc}_${version ?? ''}`}
         src={renderedSrc}

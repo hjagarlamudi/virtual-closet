@@ -608,14 +608,14 @@ export function AddItemModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#222222]/40 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-item-title"
     >
-      <div className="animate-drawer-up flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-[#E5E1D8] bg-white shadow-xl sm:max-w-2xl sm:rounded-xl">
+      <div className="animate-drawer-up flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-subtle bg-surface shadow-xl sm:max-w-2xl sm:rounded-xl">
         {/* Header with inline editable Title */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#E5E1D8] px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-subtle px-5 py-3.5">
           <div className="min-w-0 flex-1">
             <input
               id="add-item-title"
@@ -624,13 +624,13 @@ export function AddItemModal({
               onChange={(e) => setCustomTitle(e.target.value)}
               placeholder={variants.length > 1 ? 'Add Multiple Items' : autoLabel || 'Add Item'}
               aria-label="Item title"
-              className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 font-display text-xl font-medium text-[#222222] placeholder:text-[#8F897F] outline-none transition-colors hover:border-[#E5E1D8] focus:border-[#1E4E79] focus:bg-[#FAF9F6]"
+              className="w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 font-display text-xl font-medium text-primary placeholder:text-muted outline-none transition-colors hover:border-subtle focus:border-accent focus:bg-recessed"
             />
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#5F5B53] transition-colors hover:bg-[#F1EDE5] hover:text-[#222222] cursor-pointer md:h-10 md:w-10"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-surface-hover hover:text-primary cursor-pointer md:h-10 md:w-10"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -666,15 +666,15 @@ export function AddItemModal({
           {/* Quick Paste Link / Multi-Pack Generator */}
           <form
             onSubmit={handleLookup}
-            className="rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] p-3.5 space-y-2.5"
+            className="rounded-xl border border-subtle bg-recessed p-3.5 space-y-2.5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#222222]">
-                <Link2 className="h-3.5 w-3.5 text-[#1E4E79]" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                <Link2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 Paste Product Link or Describe Items
               </div>
               {demoMode && (
-                <span className="text-[11px] font-medium text-[#78736A]">
+                <span className="text-[11px] font-medium text-muted">
                   Not available in Demo Mode
                 </span>
               )}
@@ -687,13 +687,13 @@ export function AddItemModal({
                 onChange={(e) => setLookupInput(e.target.value)}
                 placeholder="Amazon/store URL or e.g. Uniqlo Supima tees 5-pack"
                 aria-label="Product link or item description"
-                className="min-w-0 flex-1 rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#8F897F] outline-none focus:border-[#1E4E79] disabled:cursor-not-allowed disabled:opacity-60"
+                className="min-w-0 flex-1 rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted outline-none focus:border-accent disabled:cursor-not-allowed disabled:opacity-60"
               />
               <button
                 type="submit"
                 disabled={demoMode || lookingUp || (!lookupInput.trim() && !lookupPackHint.trim())}
                 title={demoMode ? 'Not available in Demo Mode' : undefined}
-                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#222222] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3A3A3A] disabled:cursor-not-allowed disabled:bg-[#C8C3B8] cursor-pointer whitespace-nowrap md:min-h-[38px]"
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-btn-primary px-4 py-2 text-xs font-medium text-btn-primary-text transition-colors hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:bg-disabled cursor-pointer whitespace-nowrap md:min-h-[38px]"
               >
                 {lookingUp ? (
                   <>
@@ -714,16 +714,16 @@ export function AddItemModal({
               onChange={(e) => setLookupPackHint(e.target.value)}
               placeholder='Optional colors/quantities/size (e.g. "2 gray, 2 dark blue, 1 light blue, size M")'
               aria-label="Colors, quantities, or size breakdown"
-              className="w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-1.5 text-xs text-[#222222] placeholder:text-[#8F897F] outline-none focus:border-[#1E4E79]"
+              className="w-full rounded-lg border border-subtle bg-surface px-3 py-1.5 text-xs text-primary placeholder:text-muted outline-none focus:border-accent"
             />
             {lookupError && (
-              <p className="rounded-lg bg-[#FEF3F2] px-3 py-2 text-xs text-[#B42318]">
+              <p className="rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
                 {lookupError}
               </p>
             )}
             {lookupSummary && (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] leading-relaxed text-[#5F5B53]">
+                <p className="text-[11px] leading-relaxed text-secondary">
                   {lookupSummary}
                   {lookupBlockedBySite
                     ? ' (This retailer blocked automated page reading, so materials/measurements couldn’t be pulled directly — paste those bullet points into the note box above to extract them automatically.)'
@@ -735,7 +735,7 @@ export function AddItemModal({
                   <button
                     type="button"
                     onClick={() => void applyLookupPhotoDataUrl(foundLookupPhotoDataUrl)}
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#D5CFC2] bg-white px-2.5 py-1 text-[11px] font-medium text-[#1E4E79] hover:border-[#1E4E79] cursor-pointer"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-strong bg-surface px-2.5 py-1 text-[11px] font-medium text-accent hover:border-accent cursor-pointer"
                   >
                     <Search className="h-3 w-3" aria-hidden="true" />
                     Use found photo instead
@@ -749,22 +749,22 @@ export function AddItemModal({
           {variants.length > 1 ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-[#222222]">
+                <p className="text-xs font-semibold text-primary">
                   Generated Variants ({selectedVariantCount} of {variants.length} selected)
                 </p>
                 <button
                   type="button"
                   onClick={() => setVariants([])}
-                  className="inline-flex min-h-[44px] items-center text-xs font-medium text-[#5F5B53] hover:text-[#222222] cursor-pointer md:min-h-0"
+                  className="inline-flex min-h-[44px] items-center text-xs font-medium text-secondary hover:text-primary cursor-pointer md:min-h-0"
                 >
                   Switch to single form
                 </button>
               </div>
 
               {/* Optional shared product photo card for generated variants */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5E1D8] bg-[#FAF9F6] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-subtle bg-recessed p-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-md border border-[#E5E1D8] bg-white">
+                  <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface">
                     {photo ? (
                       <img
                         src={photoPreviewUrl ?? photo.compressedDataUrl}
@@ -772,25 +772,25 @@ export function AddItemModal({
                         className="h-full w-full object-contain"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center text-[#8F897F]">
+                      <div className="flex h-full w-full items-center justify-center text-muted">
                         <Camera className="h-4 w-4" aria-hidden="true" />
                       </div>
                     )}
                     {(compressing || searchingPhoto) && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-white/80">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E4E79]" aria-hidden="true" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-surface/80">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" aria-hidden="true" />
                       </div>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#222222]">
+                    <p className="text-xs font-medium text-primary">
                       {photo
                         ? photoSource === 'lookup'
                           ? 'Found Product Photo'
                           : 'Attached Photo'
                         : 'No Photo Attached'}
                     </p>
-                    <p className="text-[11px] text-[#5F5B53]">
+                    <p className="text-[11px] text-secondary">
                       {photo
                         ? `${formatKilobytes(photo.compressedBytes)} WebP · Applies to selected items`
                         : 'Using color-matched icons (or add/search a photo)'}
@@ -802,7 +802,7 @@ export function AddItemModal({
                     <button
                       type="button"
                       onClick={clearPhotoState}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-1.5 text-xs font-medium text-[#5F5B53] hover:text-[#B42318] cursor-pointer"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-subtle bg-surface px-2.5 py-1.5 text-xs font-medium text-secondary hover:text-danger-text cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Clear
@@ -811,7 +811,7 @@ export function AddItemModal({
                   <button
                     type="button"
                     onClick={() => cameraInputRef.current?.click()}
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#222222] hover:border-[#222222] cursor-pointer"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-primary hover:border-primary cursor-pointer"
                   >
                     <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                     Take Photo
@@ -819,7 +819,7 @@ export function AddItemModal({
                   <button
                     type="button"
                     onClick={() => galleryInputRef.current?.click()}
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#222222] hover:border-[#222222] cursor-pointer"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-primary hover:border-primary cursor-pointer"
                   >
                     <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                     Gallery
@@ -830,7 +830,7 @@ export function AddItemModal({
                       disabled={searchingPhoto || demoMode}
                       title={demoMode ? 'Not available in Demo Mode' : undefined}
                       onClick={() => void handleSearchWebPhoto()}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E4E79] hover:border-[#1E4E79] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-accent hover:border-accent disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       <Search className="h-3.5 w-3.5" aria-hidden="true" />
                       Search photo
@@ -844,7 +844,7 @@ export function AddItemModal({
                   <div
                     key={v.key}
                     className={`flex flex-col gap-3 rounded-xl border p-3 transition-colors sm:flex-row sm:items-center ${
-                      v.selected ? 'border-[#1E4E79]/40 bg-[#F4F8FB]' : 'border-[#E5E1D8] bg-white opacity-70'
+                      v.selected ? 'border-accent/40 bg-accent-soft' : 'border-subtle bg-surface opacity-70'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0 flex-1 sm:gap-3">
@@ -865,15 +865,15 @@ export function AddItemModal({
                         <span
                           className={`flex h-5 w-5 items-center justify-center rounded border transition-colors ${
                             v.selected
-                              ? 'border-[#1E4E79] bg-[#1E4E79] text-white'
-                              : 'border-[#C8C3B8] bg-white'
+                              ? 'border-accent bg-accent text-accent-text'
+                              : 'border-strong bg-surface'
                           }`}
                         >
                           {v.selected && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                         </span>
                       </button>
 
-                      <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-[#E5E1D8] bg-white">
+                      <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-subtle bg-surface">
                         <GarmentThumbnail
                           src={photo ? photoPreviewUrl ?? photo.compressedDataUrl : null}
                           alt={v.title || v.subcategory}
@@ -898,9 +898,9 @@ export function AddItemModal({
                           }
                           placeholder={formatAutoItemLabel(v)}
                           aria-label="Variant title"
-                          className="w-full rounded border border-[#E5E1D8] bg-white px-2 py-1 text-xs font-medium text-[#222222] outline-none focus:border-[#1E4E79]"
+                          className="w-full rounded border border-subtle bg-surface px-2 py-1 text-xs font-medium text-primary outline-none focus:border-accent"
                         />
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5F5B53]">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-secondary">
                           <span>{formatCategoryPath(v.category, v.subcategory)}</span>
                           {v.tag_size && (
                             <span className="font-mono-tabular">Size {v.tag_size}</span>
@@ -922,7 +922,7 @@ export function AddItemModal({
                             )
                           )
                         }
-                        className="min-h-[44px] flex-1 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-xs capitalize text-[#222222] outline-none focus:border-[#1E4E79] sm:min-h-0 sm:flex-none sm:px-2 sm:py-1.5"
+                        className="min-h-[44px] flex-1 rounded-lg border border-subtle bg-surface px-2.5 py-2 text-xs capitalize text-primary outline-none focus:border-accent sm:min-h-0 sm:flex-none sm:px-2 sm:py-1.5"
                       >
                         {COLOR_FAMILIES.map((cf) => (
                           <option key={cf} value={cf}>
@@ -942,9 +942,9 @@ export function AddItemModal({
                             )
                           )
                         }
-                        className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-xs text-[#222222] outline-none focus:border-[#1E4E79] sm:min-h-0 sm:w-24 sm:flex-none sm:px-2 sm:py-1.5"
+                        className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-subtle bg-surface px-2.5 py-2 text-xs text-primary outline-none focus:border-accent sm:min-h-0 sm:w-24 sm:flex-none sm:px-2 sm:py-1.5"
                       />
-                      <label className="flex shrink-0 items-center gap-1.5 text-xs text-[#5F5B53]">
+                      <label className="flex shrink-0 items-center gap-1.5 text-xs text-secondary">
                         Qty
                         <input
                           type="number"
@@ -961,14 +961,14 @@ export function AddItemModal({
                               )
                             );
                           }}
-                          className="min-h-[44px] w-14 rounded-lg border border-[#E5E1D8] bg-white px-2 py-2 text-xs font-mono-tabular text-[#222222] outline-none focus:border-[#1E4E79] sm:min-h-0 sm:w-12 sm:px-1.5 sm:py-1.5"
+                          className="min-h-[44px] w-14 rounded-lg border border-subtle bg-surface px-2 py-2 text-xs font-mono-tabular text-primary outline-none focus:border-accent sm:min-h-0 sm:w-12 sm:px-1.5 sm:py-1.5"
                         />
                       </label>
                     </div>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-[#78736A]">
+              <p className="text-[11px] text-muted">
                 Each variant is saved with its own item ID and a clean color-matched icon thumbnail. You can snap or replace photos anytime in the Closet inspector.
               </p>
             </div>
@@ -977,7 +977,7 @@ export function AddItemModal({
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-12">
                 {/* Photo Capture Slot */}
                 <div className="sm:col-span-5">
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-dashed border-[#D5CFC2] bg-[#F7F5F0]">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-dashed border-strong bg-app">
                     {photo ? (
                       <img
                         src={photoPreviewUrl ?? photo.compressedDataUrl}
@@ -986,18 +986,18 @@ export function AddItemModal({
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-                        <Camera className="h-8 w-8 text-[#5F5B53]" strokeWidth={1.5} aria-hidden="true" />
-                        <span className="mt-2.5 text-sm font-medium text-[#222222]">
+                        <Camera className="h-8 w-8 text-secondary" strokeWidth={1.5} aria-hidden="true" />
+                        <span className="mt-2.5 text-sm font-medium text-primary">
                           Add Garment Photo
                         </span>
-                        <span className="mt-1 text-[11px] text-[#78736A]">
+                        <span className="mt-1 text-[11px] text-muted">
                           Optional — uses a clean icon otherwise
                         </span>
                         <div className="mt-4 flex w-full max-w-[220px] flex-col gap-2">
                           <button
                             type="button"
                             onClick={() => cameraInputRef.current?.click()}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#222222] px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-[#3A3732] cursor-pointer md:min-h-[38px]"
+                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-btn-primary px-3 py-2 text-xs font-medium text-btn-primary-text transition-colors hover:bg-btn-primary-hover cursor-pointer md:min-h-[38px]"
                           >
                             <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                             Take Photo
@@ -1005,7 +1005,7 @@ export function AddItemModal({
                           <button
                             type="button"
                             onClick={() => galleryInputRef.current?.click()}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#D5CFC2] bg-white px-3 py-2 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] cursor-pointer md:min-h-[38px]"
+                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-strong bg-surface px-3 py-2 text-xs font-medium text-primary transition-colors hover:border-primary cursor-pointer md:min-h-[38px]"
                           >
                             <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                             Upload from Gallery
@@ -1015,7 +1015,7 @@ export function AddItemModal({
                             disabled={searchingPhoto || demoMode}
                             title={demoMode ? 'Not available in Demo Mode' : undefined}
                             onClick={() => void handleSearchWebPhoto()}
-                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-[#D5CFC2] bg-white px-3 py-2 text-xs font-medium text-[#1E4E79] transition-colors hover:border-[#1E4E79] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer md:min-h-[38px]"
+                            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-strong bg-surface px-3 py-2 text-xs font-medium text-accent transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer md:min-h-[38px]"
                           >
                             <Search className="h-3.5 w-3.5" aria-hidden="true" />
                             Search Web Photo
@@ -1025,9 +1025,9 @@ export function AddItemModal({
                     )}
 
                     {(compressing || extracting || searchingPhoto) && (
-                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#F7F5F0]/88 px-4 text-center backdrop-blur-[1px]">
-                        <Loader2 className="h-5 w-5 animate-spin text-[#1E4E79]" aria-hidden="true" />
-                        <span className="mt-2 text-xs font-medium text-[#222222]">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-app/88 px-4 text-center backdrop-blur-[1px]">
+                        <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />
+                        <span className="mt-2 text-xs font-medium text-primary">
                           {searchingPhoto
                             ? 'Searching product photo...'
                             : compressing
@@ -1041,7 +1041,7 @@ export function AddItemModal({
                   {photo && (
                     <div className="mt-2.5 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[11px] font-mono-tabular text-[#78736A]">
+                        <span className="text-[11px] font-mono-tabular text-muted">
                           {photoSource === 'lookup' ? 'Web photo · ' : ''}
                           {formatKilobytes(photo.compressedBytes)} WebP
                         </span>
@@ -1049,7 +1049,7 @@ export function AddItemModal({
                           <button
                             type="button"
                             onClick={clearPhotoState}
-                            className="inline-flex min-h-[44px] items-center gap-1 px-1.5 text-xs font-medium text-[#5F5B53] hover:text-[#B42318] cursor-pointer md:min-h-0 md:px-0"
+                            className="inline-flex min-h-[44px] items-center gap-1 px-1.5 text-xs font-medium text-secondary hover:text-danger-text cursor-pointer md:min-h-0 md:px-0"
                             title="Clear photo and use clean icon"
                           >
                             <Trash2 className="h-3.5 w-3.5 md:h-3 md:w-3" aria-hidden="true" />
@@ -1058,7 +1058,7 @@ export function AddItemModal({
                           <button
                             type="button"
                             onClick={() => cameraInputRef.current?.click()}
-                            className="inline-flex min-h-[44px] items-center gap-1 px-1.5 text-xs font-medium text-[#1E4E79] hover:underline cursor-pointer md:min-h-0 md:px-0"
+                            className="inline-flex min-h-[44px] items-center gap-1 px-1.5 text-xs font-medium text-accent hover:underline cursor-pointer md:min-h-0 md:px-0"
                           >
                             <Camera className="h-3.5 w-3.5 md:h-3 md:w-3" aria-hidden="true" />
                             Take Photo
@@ -1066,7 +1066,7 @@ export function AddItemModal({
                           <button
                             type="button"
                             onClick={() => galleryInputRef.current?.click()}
-                            className="inline-flex min-h-[44px] items-center gap-1 px-1.5 text-xs font-medium text-[#1E4E79] hover:underline cursor-pointer md:min-h-0 md:px-0"
+                            className="inline-flex min-h-[44px] items-center gap-1 px-1.5 text-xs font-medium text-accent hover:underline cursor-pointer md:min-h-0 md:px-0"
                           >
                             <ImagePlus className="h-3.5 w-3.5 md:h-3 md:w-3" aria-hidden="true" />
                             Gallery
@@ -1100,14 +1100,14 @@ export function AddItemModal({
                   )}
 
                   {extractDone && (
-                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#1E4E79]">
+                    <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
                       <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                       Fields pre-filled — review &amp; save
                     </p>
                   )}
 
                   {extractError && (
-                    <p className="mt-2 rounded-lg bg-[#FEF3F2] px-3 py-2 text-xs text-[#B42318]">
+                    <p className="mt-2 rounded-lg bg-danger-bg px-3 py-2 text-xs text-danger-text">
                       {extractError}
                     </p>
                   )}
@@ -1117,14 +1117,14 @@ export function AddItemModal({
                 <div className="space-y-4 sm:col-span-7">
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                      <span className="block text-xs font-medium text-[#222222]">
-                        Category <span className="text-[#B42318]">*</span>
+                      <span className="block text-xs font-medium text-primary">
+                        Category <span className="text-danger-text">*</span>
                       </span>
                       <select
                         required
                         value={category}
                         onChange={(e) => handleCategoryChange(e.target.value as Category)}
-                        className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79]"
+                        className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent"
                       >
                         {CATEGORIES.map((c) => (
                           <option key={c} value={c}>
@@ -1135,8 +1135,8 @@ export function AddItemModal({
                     </label>
 
                     <label className="block">
-                      <span className="block text-xs font-medium text-[#222222]">
-                        Subcategory <span className="text-[#B42318]">*</span>
+                      <span className="block text-xs font-medium text-primary">
+                        Subcategory <span className="text-danger-text">*</span>
                       </span>
                       <select
                         required
@@ -1145,7 +1145,7 @@ export function AddItemModal({
                           manualEditRef.current = true;
                           setSubcategory(e.target.value);
                         }}
-                        className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] capitalize outline-none focus:border-[#1E4E79]"
+                        className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary capitalize outline-none focus:border-accent"
                       >
                         {hasCustomSubType && <option value={subcategory}>{subcategory}</option>}
                         {subTypeOptions.map((st) => (
@@ -1159,7 +1159,7 @@ export function AddItemModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                      <span className="block text-xs font-medium text-[#5F5B53]">Brand</span>
+                      <span className="block text-xs font-medium text-secondary">Brand</span>
                       <input
                         type="text"
                         value={brand}
@@ -1168,19 +1168,19 @@ export function AddItemModal({
                           setBrand(e.target.value);
                         }}
                         placeholder="e.g. Uniqlo"
-                        className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79]"
+                        className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="block text-xs font-medium text-[#5F5B53]">Color Family</span>
+                      <span className="block text-xs font-medium text-secondary">Color Family</span>
                       <select
                         value={colorFamily}
                         onChange={(e) => {
                           manualEditRef.current = true;
                           setColorFamily(e.target.value as ColorFamily);
                         }}
-                        className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] capitalize outline-none focus:border-[#1E4E79]"
+                        className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary capitalize outline-none focus:border-accent"
                       >
                         {COLOR_FAMILIES.map((cf) => (
                           <option key={cf} value={cf}>
@@ -1193,18 +1193,18 @@ export function AddItemModal({
 
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                      <span className="block text-xs font-medium text-[#5F5B53]">Tag Size</span>
+                      <span className="block text-xs font-medium text-secondary">Tag Size</span>
                       <input
                         type="text"
                         value={tagSize}
                         onChange={(e) => setTagSize(e.target.value)}
                         placeholder="e.g. M or 34x32"
-                        className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79]"
+                        className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary font-mono-tabular outline-none focus:border-accent"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="block text-xs font-medium text-[#5F5B53]">Quantity</span>
+                      <span className="block text-xs font-medium text-secondary">Quantity</span>
                       <input
                         type="number"
                         min={1}
@@ -1215,30 +1215,30 @@ export function AddItemModal({
                           const val = e.target.value;
                           setQuantity(val === '' ? '' : Number(val));
                         }}
-                        className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79]"
+                        className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary font-mono-tabular outline-none focus:border-accent"
                       />
                     </label>
                   </div>
 
                   <label className="block">
-                    <span className="block text-xs font-medium text-[#5F5B53]">Color Note</span>
+                    <span className="block text-xs font-medium text-secondary">Color Note</span>
                     <input
                       type="text"
                       value={colorNote}
                       onChange={(e) => setColorNote(e.target.value)}
                       placeholder="e.g. washed military olive"
-                      className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79]"
+                      className="mt-1 w-full rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary outline-none focus:border-accent"
                     />
                   </label>
 
                   {/* Materials Editor */}
-                  <div className="border-t border-[#EFEBE3] pt-3.5">
+                  <div className="border-t border-subtle pt-3.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#222222]">Materials</span>
+                      <span className="text-xs font-semibold text-primary">Materials</span>
                       <button
                         type="button"
                         onClick={() => setMaterials((prev) => [...prev, { fiber: '', pct: '' }])}
-                        className="inline-flex min-h-[44px] items-center text-xs font-medium text-[#1E4E79] hover:underline cursor-pointer md:min-h-0"
+                        className="inline-flex min-h-[44px] items-center text-xs font-medium text-accent hover:underline cursor-pointer md:min-h-0"
                       >
                         + Add fiber
                       </button>
@@ -1252,7 +1252,7 @@ export function AddItemModal({
                               value={m.fiber}
                               onChange={(e) => updateMaterial(idx, { fiber: e.target.value })}
                               placeholder="cotton"
-                              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#E5E1D8] bg-white px-2.5 py-2 text-sm text-[#222222] outline-none focus:border-[#1E4E79] md:min-h-0 md:py-1.5"
+                              className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-subtle bg-surface px-2.5 py-2 text-sm text-primary outline-none focus:border-accent md:min-h-0 md:py-1.5"
                             />
                             <div className="flex shrink-0 items-center gap-1">
                               <input
@@ -1265,14 +1265,14 @@ export function AddItemModal({
                                   const val = e.target.value;
                                   updateMaterial(idx, { pct: val === '' ? '' : Number(val) });
                                 }}
-                                className="min-h-[44px] w-16 rounded-lg border border-[#E5E1D8] bg-white px-2 py-2 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79] md:min-h-0 md:py-1.5"
+                                className="min-h-[44px] w-16 rounded-lg border border-subtle bg-surface px-2 py-2 text-sm text-primary font-mono-tabular outline-none focus:border-accent md:min-h-0 md:py-1.5"
                               />
-                              <span className="text-xs text-[#5F5B53]">%</span>
+                              <span className="text-xs text-secondary">%</span>
                             </div>
                             <button
                               type="button"
                               onClick={() => setMaterials((prev) => prev.filter((_, i) => i !== idx))}
-                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#78736A] hover:bg-[#F1EDE5] hover:text-[#B42318] cursor-pointer md:h-8 md:w-8"
+                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-hover hover:text-danger-text cursor-pointer md:h-8 md:w-8"
                               aria-label="Remove fiber"
                             >
                               <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
@@ -1284,28 +1284,28 @@ export function AddItemModal({
                   </div>
 
                   {/* Strictly User-Driven Additional Notes */}
-                  <label className="block border-t border-[#EFEBE3] pt-3.5">
-                    <span className="block text-xs font-semibold text-[#222222]">Additional Notes</span>
+                  <label className="block border-t border-subtle pt-3.5">
+                    <span className="block text-xs font-semibold text-primary">Additional Notes</span>
                     <textarea
                       rows={2}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Optional details (e.g. zip-off convertible legs, hang dry only)"
-                      className="mt-1.5 w-full resize-none rounded-lg border border-[#E5E1D8] bg-white px-3 py-2 text-sm text-[#222222] placeholder:text-[#8F897F] outline-none focus:border-[#1E4E79]"
+                      className="mt-1.5 w-full resize-none rounded-lg border border-subtle bg-surface px-3 py-2 text-sm text-primary placeholder:text-muted outline-none focus:border-accent"
                     />
                   </label>
 
                   {/* Collapsible Optional Measurements (in) */}
-                  <div className="border-t border-[#EFEBE3] pt-3.5">
+                  <div className="border-t border-subtle pt-3.5">
                     <button
                       type="button"
                       onClick={() => setShowMeasurements((s) => !s)}
-                      className="flex min-h-[44px] w-full items-center justify-between text-left text-xs font-semibold text-[#222222] cursor-pointer md:min-h-0"
+                      className="flex min-h-[44px] w-full items-center justify-between text-left text-xs font-semibold text-primary cursor-pointer md:min-h-0"
                       aria-expanded={showMeasurements}
                     >
                       <span>Optional Measurements (in)</span>
                       <ChevronDown
-                        className={`h-4 w-4 text-[#5F5B53] transition-transform ${
+                        className={`h-4 w-4 text-secondary transition-transform ${
                           showMeasurements ? 'rotate-180' : ''
                         }`}
                         aria-hidden="true"
@@ -1323,7 +1323,7 @@ export function AddItemModal({
                           ] as const
                         ).map(([key, label]) => (
                           <label key={key} className="block">
-                            <span className="block text-[11px] text-[#5F5B53]">{label}</span>
+                            <span className="block text-[11px] text-secondary">{label}</span>
                             <input
                               type="number"
                               step="0.25"
@@ -1335,7 +1335,7 @@ export function AddItemModal({
                                   [key]: parseOptionalNumber(e.target.value),
                                 }))
                               }
-                              className="mt-1 w-full rounded-lg border border-[#E5E1D8] bg-white px-2 py-1.5 text-sm text-[#222222] font-mono-tabular outline-none focus:border-[#1E4E79]"
+                              className="mt-1 w-full rounded-lg border border-subtle bg-surface px-2 py-1.5 text-sm text-primary font-mono-tabular outline-none focus:border-accent"
                             />
                           </label>
                         ))}
@@ -1351,7 +1351,7 @@ export function AddItemModal({
         {saveError && (
           <div
             role="alert"
-            className="flex items-start gap-2 border-t border-[#FECDCA] bg-[#FEF3F2] px-5 py-2.5 text-xs text-[#B42318]"
+            className="flex items-start gap-2 border-t border-danger-border bg-danger-bg px-5 py-2.5 text-xs text-danger-text"
           >
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1">{saveError}</span>
@@ -1359,11 +1359,11 @@ export function AddItemModal({
         )}
 
         {/* Footer */}
-        <div className="pb-modal-safe flex items-center justify-end gap-3 border-t border-[#E5E1D8] bg-[#FAF9F6] px-5 pt-3.5 sm:pb-3.5">
+        <div className="pb-modal-safe flex items-center justify-end gap-3 border-t border-subtle bg-recessed px-5 pt-3.5 sm:pb-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium text-[#5F5B53] transition-colors hover:bg-[#EFECE5] hover:text-[#222222] cursor-pointer md:min-h-[42px]"
+            className="min-h-[44px] rounded-lg px-4 py-2 text-sm font-medium text-secondary transition-colors hover:bg-surface-hover hover:text-primary cursor-pointer md:min-h-[42px]"
           >
             Cancel
           </button>
@@ -1372,7 +1372,7 @@ export function AddItemModal({
               type="button"
               disabled={saving || selectedVariantCount === 0}
               onClick={() => void handleSaveSelectedVariants()}
-              className="min-h-[44px] rounded-lg bg-[#1E4E79] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#173E61] disabled:bg-[#C8C3B8] cursor-pointer md:min-h-[42px]"
+              className="min-h-[44px] rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-text transition-colors hover:bg-accent-hover disabled:bg-disabled cursor-pointer md:min-h-[42px]"
             >
               {saving ? 'Saving...' : `Add Selected (${selectedVariantCount})`}
             </button>
@@ -1381,7 +1381,7 @@ export function AddItemModal({
               type="submit"
               form="add-item-form"
               disabled={saving || compressing}
-              className="min-h-[44px] rounded-lg bg-[#1E4E79] px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-[#173E61] disabled:bg-[#C8C3B8] cursor-pointer md:min-h-[42px]"
+              className="min-h-[44px] rounded-lg bg-accent px-5 py-2 text-sm font-medium text-accent-text transition-colors hover:bg-accent-hover disabled:bg-disabled cursor-pointer md:min-h-[42px]"
             >
               {saving ? 'Saving...' : saveError ? 'Retry Save' : 'Save to Closet'}
             </button>

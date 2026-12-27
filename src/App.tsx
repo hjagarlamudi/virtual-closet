@@ -4,12 +4,16 @@ import { AlertCircle, Compass, ExternalLink, Layers, Loader2, RefreshCw, Shirt, 
 import { ClosetTab } from './components/ClosetTab';
 import { DiscoverTab } from './components/DiscoverTab';
 import { GoogleSignInScreen } from './components/GoogleSignInScreen';
+import type { ManualOutfitDraft } from './components/ManualOutfitModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { OutfitBuilderTab, type SituationOption } from './components/OutfitBuilderTab';
 import { ProfileTab, type SyncStatus } from './components/ProfileTab';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { ThemeDropdown } from './components/ThemeDropdown';
+import { applyTheme, getStoredTheme, type ThemeId } from './lib/theme';
 import {
   buildDemoOutfit,
+  buildDemoOutfitFeedback,
   buildDemoStylePreview,
   createDemoProfile,
   createDemoWardrobe,
@@ -64,9 +68,18 @@ import {
   saveImageBlobsBatch,
 } from './lib/storage';
 import {
+  buildDemoLocalWeather,
+  fetchLocalWeather,
+  getCachedLocalWeather,
+  normalizeLocationKey,
+  type LocalWeatherData,
+} from './lib/weather';
+import {
   ALL_OPTIONAL_CONSTRAINTS,
   CATEGORIES,
+  computeOutfitSignature,
   formatItemLabel,
+  normalizeOutfitItemIds,
   type AppTab,
   type BuyCheckVerdict,
   type Category,
@@ -75,6 +88,7 @@ import {
   type DiscoveryRecommendation,
   type GeneratedOutfit,
   type ProfileData,
+  type SavedOutfit,
   type StylingPreview,
   type WardrobeData,
   type WardrobeItem,
@@ -139,6 +153,23 @@ function compactItemForOutfit(it: WardrobeItem) {
   return out;
 }
 
+function compactItemForFeedback(it: WardrobeItem) {
+  const out: Record<string, unknown> = {
+    category: it.category,
+    subcategory: it.subcategory,
+    color_family: it.color_family,
+  };
+  if (it.title?.trim()) out.title = it.title.trim();
+  if (it.brand.trim()) out.brand = it.brand.trim();
+  if (it.color_note.trim()) out.color_note = it.color_note.trim();
+  if (it.tag_size.trim()) out.tag_size = it.tag_size.trim();
+  if (it.materials.length > 0) out.materials = it.materials;
+  if (it.measurements) out.measurements = it.measurements;
+  if (it.use_tags.length > 0) out.use_tags = it.use_tags;
+  if (it.notes.trim()) out.notes = it.notes.trim();
+  return out;
+}
+
 function compactItemForDiscover(it: WardrobeItem) {
   const out: Record<string, unknown> = {
     category: it.category,
@@ -155,6 +186,7 @@ function compactItemForDiscover(it: WardrobeItem) {
 function compactProfileForDiscover(profile: ProfileData) {
   return {
     sizing_targets: profile.sizing_targets,
+    style_profile: profile.style_profile,
     wishlist: profile.wishlist.map((w) => ({ label: w.label })),
     dismissed_recommendations: profile.dismissed_recommendations.map((d) => ({
       label: d.label,
@@ -170,6 +202,9 @@ function hasDemoQueryParam(): boolean {
 }
 
 export default function App() {
+  // Theme state (initialized from localStorage to match pre-paint head script)
+  const [theme, setTheme] = useState<ThemeId>(() => getStoredTheme());
+
   // Demo sandbox state
   const [isDemoMode, setIsDemoMode] = useState<boolean>(() => hasDemoQueryParam());
   const skipAutoAuthRef = useRef<boolean>(hasDemoQueryParam());
@@ -223,6 +258,11 @@ export default function App() {
   const [outfitPrompt, setOutfitPrompt] = useState('');
   const [outfitSituation, setOutfitSituation] = useState<SituationOption>('casual');
   const [outfitWeather, setOutfitWeather] = useState<WeatherOption>('mild');
+  const [useLocalWeather, setUseLocalWeather] = useState(false);
+  const [localWeather, setLocalWeather] = useState<LocalWeatherData | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherNotice, setWeatherNotice] = useState<string | null>(null);
+  const lastLocationKeyRef = useRef<string>('');
   const [outfitConstraints, setOutfitConstraints] = useState<Record<Category, ConstraintState>>({
     ...ALL_OPTIONAL_CONSTRAINTS,
   });
@@ -232,7 +272,83 @@ export default function App() {
   const [generatingOutfit, setGeneratingOutfit] = useState(false);
   const [generatingTryOn, setGeneratingTryOn] = useState(false);
   const [outfitError, setOutfitError] = useState<string | null>(null);
+  const [builtFeedback, setBuiltFeedback] = useState<string | null>(null);
+  const [builtFeedbackLoading, setBuiltFeedbackLoading] = useState(false);
+  const [builtFeedbackError, setBuiltFeedbackError] = useState<string | null>(null);
   const outfitAbortRef = useRef<AbortController | null>(null);
+
+  const savedCity = (profile.style_profile?.city ?? '').trim();
+  const savedState = (profile.style_profile?.state ?? '').trim();
+  const hasSavedLocation = Boolean(savedCity && savedState);
+  const savedLocationKey = hasSavedLocation ? normalizeLocationKey(savedCity, savedState) : '';
+
+  // Default "Use local weather" ON when both city and state are present, OFF otherwise.
+  useEffect(() => {
+    const prevKey = lastLocationKeyRef.current;
+    if (savedLocationKey === prevKey) return;
+    lastLocationKeyRef.current = savedLocationKey;
+    if (!savedLocationKey) {
+      setUseLocalWeather(false);
+      setLocalWeather(null);
+      setWeatherNotice(null);
+      setWeatherLoading(false);
+    } else if (!prevKey) {
+      setUseLocalWeather(true);
+      setWeatherNotice(null);
+    } else {
+      // Location changed — clear previous readout so the new city refreshes
+      setLocalWeather(null);
+      setWeatherNotice(null);
+    }
+  }, [savedLocationKey]);
+
+  // Fetch Open-Meteo weather (or use mocked Demo Mode readout) when toggled ON.
+  useEffect(() => {
+    if (!useLocalWeather || !hasSavedLocation) {
+      setWeatherLoading(false);
+      return;
+    }
+
+    if (isDemoMode) {
+      setLocalWeather(buildDemoLocalWeather(savedCity, savedState));
+      setWeatherLoading(false);
+      setWeatherNotice(null);
+      return;
+    }
+
+    const cached = getCachedLocalWeather(savedCity, savedState);
+    if (cached) {
+      setLocalWeather(cached);
+      setWeatherLoading(false);
+      setWeatherNotice(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setWeatherLoading(true);
+    setWeatherNotice(null);
+
+    fetchLocalWeather(savedCity, savedState, controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setLocalWeather(data);
+        setWeatherNotice(null);
+      })
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setLocalWeather(null);
+        setWeatherNotice('Weather unavailable — using manual preset');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setWeatherLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [useLocalWeather, hasSavedLocation, isDemoMode, savedCity, savedState]);
 
   // Lifted Discover state
   const [discoverQuery, setDiscoverQuery] = useState('');
@@ -249,6 +365,10 @@ export default function App() {
   const [discoverLoading, setDiscoverLoading] = useState(false);
   const [discoverError, setDiscoverError] = useState<string | null>(null);
   const autoLoadedDiscoverRef = useRef(false);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     activeTabRef.current = activeTab;
@@ -587,6 +707,8 @@ export default function App() {
     setOutfitMeta(null);
     setStylePreview(null);
     setOutfitError(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
     setSyncStatus('idle');
     setSyncError(null);
     setDriveNeedsReconnect(false);
@@ -644,6 +766,8 @@ export default function App() {
     setOutfitMeta(null);
     setStylePreview(null);
     setOutfitError(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
     setCompletedDots({});
   }, []);
 
@@ -679,6 +803,8 @@ export default function App() {
     setOutfitSelectedIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
   }, []);
 
   useEffect(() => {
@@ -814,6 +940,8 @@ export default function App() {
     setOutfitSelectedIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
   }, [isDemoMode, handleExitDemo]);
 
   const ensureFoldersReady = useCallback(async (accessToken: string): Promise<ClosetFolders> => {
@@ -1539,6 +1667,8 @@ export default function App() {
       setOutfitSelectedIds([]);
       setOutfitMeta(null);
       setStylePreview(null);
+      setBuiltFeedback(null);
+      setBuiltFeedbackError(null);
       setSyncStatus('synced');
       setSyncError(null);
       showToast('All Virtual Closet data cleared');
@@ -1578,6 +1708,35 @@ export default function App() {
     [isDemoMode, user, persistWardrobeToDrive, showToast]
   );
 
+  const pruneDeletedItemFromOutfits = useCallback(
+    (deletedItemId: number) => {
+      setOutfitSelectedIds((prev) =>
+        prev.includes(deletedItemId) ? prev.filter((id) => id !== deletedItemId) : prev
+      );
+      const currentSaved = profileRef.current.savedOutfits ?? [];
+      let changed = false;
+      const nowIso = new Date().toISOString();
+      const nextSaved = currentSaved.map((outfit) => {
+        if (!outfit.itemIds.includes(deletedItemId)) return outfit;
+        changed = true;
+        const filteredIds = outfit.itemIds.filter((id) => id !== deletedItemId);
+        return {
+          ...outfit,
+          itemIds: filteredIds,
+          signature: computeOutfitSignature(filteredIds),
+          updatedAt: nowIso,
+        };
+      });
+      if (changed) {
+        handleSaveProfile({
+          ...profileRef.current,
+          savedOutfits: nextSaved,
+        });
+      }
+    },
+    [handleSaveProfile]
+  );
+
   const handleDeleteItem = useCallback(
     async (item: WardrobeItem) => {
       if (isDemoMode) {
@@ -1595,6 +1754,7 @@ export default function App() {
         };
         wardrobeRef.current = saved;
         setWardrobe(saved);
+        pruneDeletedItemFromOutfits(item.item_id);
         showToast(`Deleted ${formatItemLabel(item)} (demo only)`);
         return;
       }
@@ -1630,9 +1790,18 @@ export default function App() {
       wardrobeRef.current = saved;
       setWardrobe(saved);
       persistWardrobeToDrive(saved);
+      pruneDeletedItemFromOutfits(item.item_id);
       showToast(`Deleted ${formatItemLabel(item)}`);
     },
-    [isDemoMode, user, resolveActiveDriveToken, persistWardrobeToDrive, reportDriveError, showToast]
+    [
+      isDemoMode,
+      user,
+      resolveActiveDriveToken,
+      persistWardrobeToDrive,
+      pruneDeletedItemFromOutfits,
+      reportDriveError,
+      showToast,
+    ]
   );
 
   const handleCancelOutfit = useCallback(() => {
@@ -1662,6 +1831,12 @@ export default function App() {
       setGeneratingOutfit(true);
       setOutfitError(null);
       setStylePreview(null);
+      setBuiltFeedback(null);
+      setBuiltFeedbackError(null);
+
+      const excludedSignatures = (profileRef.current.savedOutfits ?? [])
+        .map((o) => o.signature || computeOutfitSignature(o.itemIds))
+        .filter(Boolean);
 
       const combinedPrompt = requestPrompt.trim()
         ? `${SITUATION_PROMPTS[activeSituation]} Additional note: ${requestPrompt.trim()}`
@@ -1677,6 +1852,31 @@ export default function App() {
         return;
       }
 
+      let resolvedWeather: LocalWeatherData | null = null;
+      if (useLocalWeather && hasSavedLocation) {
+        if (isDemoMode) {
+          resolvedWeather = localWeather ?? buildDemoLocalWeather(savedCity, savedState);
+        } else if (
+          localWeather &&
+          normalizeLocationKey(localWeather.city, localWeather.state) === savedLocationKey
+        ) {
+          resolvedWeather = localWeather;
+        } else {
+          try {
+            resolvedWeather = await fetchLocalWeather(savedCity, savedState, controller.signal);
+            setLocalWeather(resolvedWeather);
+            setWeatherNotice(null);
+          } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+              setGeneratingOutfit(false);
+              return;
+            }
+            resolvedWeather = null;
+            setWeatherNotice('Weather unavailable — using manual preset');
+          }
+        }
+      }
+
       if (isDemoMode) {
         const eligibleDemoItems = wardrobe.items.filter(
           (it) => activeConstraints[it.category] !== 'disabled'
@@ -1686,11 +1886,16 @@ export default function App() {
           setGeneratingOutfit(false);
           return;
         }
+        const weatherSummary = resolvedWeather
+          ? `${resolvedWeather.restOfDaySummary} in ${resolvedWeather.resolvedName}`
+          : null;
         const demoOutfit = buildDemoOutfit(
           wardrobe.items,
           activeConstraints,
           activeSituation,
-          activeWeather
+          resolvedWeather ? resolvedWeather.bucket : activeWeather,
+          weatherSummary,
+          excludedSignatures
         );
         setOutfitMeta(demoOutfit);
         setOutfitSelectedIds(demoOutfit.selected_item_ids);
@@ -1707,9 +1912,30 @@ export default function App() {
           body: JSON.stringify({
             prompt: combinedPrompt,
             constraints: activeConstraints,
-            weather: activeWeather,
+            weather: resolvedWeather ? resolvedWeather.bucket : activeWeather,
+            local_weather: resolvedWeather
+              ? {
+                  temperature_f: resolvedWeather.temperatureF,
+                  high_f: resolvedWeather.highF,
+                  low_f: resolvedWeather.lowF,
+                  condition: resolvedWeather.condition,
+                  precipitation_in: resolvedWeather.precipitationIn,
+                  rain_in: resolvedWeather.rainIn,
+                  peak_precip_probability: resolvedWeather.peakPrecipProbability,
+                  peak_precip_time: resolvedWeather.peakPrecipTimeLabel,
+                  forecast_later_wet: resolvedWeather.forecastLaterWet,
+                  later_wet_condition: resolvedWeather.laterWetCondition,
+                  rest_of_day_summary: resolvedWeather.restOfDaySummary,
+                  weather_code: resolvedWeather.weatherCode,
+                  location: resolvedWeather.resolvedName,
+                }
+              : null,
+            excluded_signatures: excludedSignatures,
             items: eligibleItems,
-            profile: { sizing_targets: profile.sizing_targets },
+            profile: {
+              sizing_targets: profile.sizing_targets,
+              style_profile: profile.style_profile,
+            },
           }),
         });
         const payload = await readApiJson(res, 'Could not generate an outfit right now.');
@@ -1727,12 +1953,25 @@ export default function App() {
         setGeneratingOutfit(false);
       }
     },
-    [isDemoMode, wardrobe.items, profile, showToast]
+    [
+      isDemoMode,
+      wardrobe.items,
+      profile,
+      useLocalWeather,
+      hasSavedLocation,
+      savedCity,
+      savedState,
+      savedLocationKey,
+      localWeather,
+      showToast,
+    ]
   );
 
   const handleRandomOutfit = useCallback(() => {
     setOutfitError(null);
     setStylePreview(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
     const ids = pickRandomOutfit(wardrobe.items, outfitConstraints);
     setOutfitSelectedIds(ids);
     setOutfitMeta({
@@ -1747,7 +1986,220 @@ export default function App() {
     setOutfitSelectedIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
   }, []);
+
+  const handleCreateSavedOutfit = useCallback(
+    (draft: ManualOutfitDraft) => {
+      const cleanIds = normalizeOutfitItemIds(draft.itemIds);
+      const nowIso = new Date().toISOString();
+      const nextOutfit: SavedOutfit = {
+        id: `outfit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: draft.name.trim() || 'Untitled Outfit',
+        itemIds: cleanIds,
+        signature: computeOutfitSignature(cleanIds),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      const existing = profileRef.current.savedOutfits ?? [];
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: [nextOutfit, ...existing],
+      });
+      showToast(isDemoMode ? 'Saved outfit (demo only)' : 'Saved outfit');
+    },
+    [handleSaveProfile, isDemoMode, showToast]
+  );
+
+  const handleUpdateSavedOutfit = useCallback(
+    (outfitId: string, draft: ManualOutfitDraft) => {
+      const cleanIds = normalizeOutfitItemIds(draft.itemIds);
+      const nowIso = new Date().toISOString();
+      const existing = profileRef.current.savedOutfits ?? [];
+      const nextSaved = existing.map((o) =>
+        o.id === outfitId
+          ? {
+              ...o,
+              name: draft.name.trim() || 'Untitled Outfit',
+              itemIds: cleanIds,
+              signature: computeOutfitSignature(cleanIds),
+              updatedAt: nowIso,
+            }
+          : o
+      );
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: nextSaved,
+      });
+      showToast(isDemoMode ? 'Updated saved outfit (demo only)' : 'Updated saved outfit');
+    },
+    [handleSaveProfile, isDemoMode, showToast]
+  );
+
+  const handleDeleteSavedOutfit = useCallback(
+    (outfitId: string) => {
+      const existing = profileRef.current.savedOutfits ?? [];
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: existing.filter((o) => o.id !== outfitId),
+      });
+      showToast(isDemoMode ? 'Deleted saved outfit (demo only)' : 'Deleted saved outfit');
+    },
+    [handleSaveProfile, isDemoMode, showToast]
+  );
+
+  const handleReorderSavedOutfits = useCallback(
+    (orderedIds: string[]) => {
+      const existing = profileRef.current.savedOutfits ?? [];
+      const byId = new Map(existing.map((o) => [o.id, o]));
+      const reordered: SavedOutfit[] = [];
+      for (const id of orderedIds) {
+        const match = byId.get(id);
+        if (match) {
+          reordered.push(match);
+          byId.delete(id);
+        }
+      }
+      for (const leftover of byId.values()) {
+        reordered.push(leftover);
+      }
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: reordered,
+      });
+    },
+    [handleSaveProfile]
+  );
+
+  const handleLoadSavedOutfit = useCallback((outfit: SavedOutfit) => {
+    setOutfitError(null);
+    setStylePreview(null);
+    setBuiltFeedback(null);
+    setBuiltFeedbackError(null);
+    setOutfitSelectedIds(outfit.itemIds);
+    setOutfitMeta({
+      title: outfit.name,
+      setting_mood: 'casual_day',
+      selected_item_ids: outfit.itemIds,
+      rationale: 'Loaded from Saved Outfits.',
+    });
+  }, []);
+
+  const requestOutfitFeedback = useCallback(
+    async (
+      items: WardrobeItem[],
+      meta?: { outfitName?: string; occasion?: string; note?: string }
+    ): Promise<string> => {
+      if (isDemoMode) {
+        const demoText = buildDemoOutfitFeedback(
+          items,
+          meta?.occasion,
+          meta?.note,
+          profileRef.current.style_profile
+        );
+        showToast('Sample preview (Demo Mode)');
+        return demoText;
+      }
+
+      const res = await fetch('/api/outfit/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          outfitName: meta?.outfitName,
+          occasion: meta?.occasion,
+          note: meta?.note,
+          items: items.map(compactItemForFeedback),
+          styleProfile: profileRef.current.style_profile,
+        }),
+      });
+      const payload = await readApiJson(res, 'Could not get AI feedback right now.');
+      const text = typeof payload.feedback === 'string' ? payload.feedback.trim() : '';
+      if (!text) {
+        throw new Error('No feedback returned from AI.');
+      }
+      return text;
+    },
+    [isDemoMode, showToast]
+  );
+
+  const handleAskBuiltFeedback = useCallback(async () => {
+    const byId = new Map(wardrobe.items.map((it) => [it.item_id, it]));
+    const selectedItems = outfitSelectedIds
+      .map((id) => byId.get(id))
+      .filter((it): it is WardrobeItem => Boolean(it));
+    if (selectedItems.length === 0) return;
+
+    setBuiltFeedbackLoading(true);
+    setBuiltFeedbackError(null);
+    try {
+      const feedback = await requestOutfitFeedback(selectedItems, {
+        outfitName: outfitMeta?.title,
+        occasion: outfitSituation,
+        note: outfitPrompt,
+      });
+      setBuiltFeedback(feedback);
+    } catch (err) {
+      setBuiltFeedbackError(
+        err instanceof Error ? err.message : 'Could not get AI feedback right now.'
+      );
+    } finally {
+      setBuiltFeedbackLoading(false);
+    }
+  }, [
+    wardrobe.items,
+    outfitSelectedIds,
+    requestOutfitFeedback,
+    outfitMeta?.title,
+    outfitSituation,
+    outfitPrompt,
+  ]);
+
+  const handleAskSavedOutfitFeedback = useCallback(
+    async (outfitId: string) => {
+      const existing = profileRef.current.savedOutfits ?? [];
+      const target = existing.find((o) => o.id === outfitId);
+      if (!target) return;
+      const byId = new Map(wardrobe.items.map((it) => [it.item_id, it]));
+      const items = target.itemIds
+        .map((id) => byId.get(id))
+        .filter((it): it is WardrobeItem => Boolean(it));
+      if (items.length === 0) {
+        throw new Error('Add at least one existing closet item to this outfit first.');
+      }
+
+      const feedback = await requestOutfitFeedback(items, {
+        outfitName: target.name,
+      });
+
+      const latestSaved = profileRef.current.savedOutfits ?? [];
+      const nowIso = new Date().toISOString();
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: latestSaved.map((o) =>
+          o.id === outfitId ? { ...o, aiFeedback: feedback, updatedAt: nowIso } : o
+        ),
+      });
+    },
+    [wardrobe.items, requestOutfitFeedback, handleSaveProfile]
+  );
+
+  const handleClearSavedOutfitFeedback = useCallback(
+    (outfitId: string) => {
+      const latestSaved = profileRef.current.savedOutfits ?? [];
+      const nowIso = new Date().toISOString();
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: latestSaved.map((o) => {
+          if (o.id !== outfitId) return o;
+          const copy = { ...o, updatedAt: nowIso };
+          delete copy.aiFeedback;
+          return copy;
+        }),
+      });
+    },
+    [handleSaveProfile]
+  );
 
   const handleGenerateTryOn = useCallback(async () => {
     const byId = new Map(wardrobe.items.map((it) => [it.item_id, it]));
@@ -2253,8 +2705,8 @@ export default function App() {
 
   if (isCheckingAuth) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F7F5F0] text-[#5F5B53]">
-        <Loader2 className="h-6 w-6 animate-spin text-[#1E4E79]" aria-hidden="true" />
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-app text-secondary">
+        <Loader2 className="h-6 w-6 animate-spin text-accent" aria-hidden="true" />
         <p className="text-sm font-medium">Loading Virtual Closet...</p>
       </div>
     );
@@ -2272,16 +2724,16 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F5F0] text-[#222222] lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen flex-col bg-app text-primary lg:h-screen lg:overflow-hidden">
       {/* Fixed Header pinned strictly to top */}
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-[#E5E1D8] bg-[#F7F5F0]/95 pt-safe backdrop-blur-md">
+      <header className="fixed inset-x-0 top-0 z-30 border-b border-subtle bg-app/95 pt-safe backdrop-blur-md">
         {isDemoMode && (
-          <div className="flex h-9 items-center justify-between gap-2 border-b border-[#D5CFC2] bg-[#EFEBE3] px-4 text-xs text-[#222222] sm:px-6 lg:px-8">
+          <div className="flex h-9 items-center justify-between gap-2 border-b border-strong bg-surface-hover px-4 text-xs text-primary sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="inline-flex shrink-0 items-center rounded bg-[#1E4E79] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+              <span className="inline-flex shrink-0 items-center rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-text">
                 Demo Mode
               </span>
-              <span className="truncate text-[11px] text-[#5F5B53] sm:text-xs">
+              <span className="truncate text-[11px] text-secondary sm:text-xs">
                 Temporary in-memory closet · Drive &amp; live AI disabled
               </span>
             </div>
@@ -2292,25 +2744,25 @@ export default function App() {
                   loadDemoData();
                   showToast('Demo wardrobe reset');
                 }}
-                className="inline-flex h-6 shrink-0 items-center rounded-md border border-[#CFC8B9] bg-white px-2.5 text-[11px] font-medium text-[#222222] transition-colors hover:border-[#1E4E79] hover:text-[#1E4E79] cursor-pointer whitespace-nowrap"
+                className="inline-flex h-6 shrink-0 items-center rounded-md border border-strong bg-surface px-2.5 text-[11px] font-medium text-primary transition-colors hover:border-accent hover:text-accent cursor-pointer whitespace-nowrap"
               >
                 Reset Demo
               </button>
               <button
                 type="button"
                 onClick={handleExitDemo}
-                className="inline-flex h-6 shrink-0 items-center rounded-md border border-[#CFC8B9] bg-white px-2.5 text-[11px] font-medium text-[#222222] transition-colors hover:border-[#1E4E79] hover:text-[#1E4E79] cursor-pointer whitespace-nowrap"
+                className="inline-flex h-6 shrink-0 items-center rounded-md border border-strong bg-surface px-2.5 text-[11px] font-medium text-primary transition-colors hover:border-accent hover:text-accent cursor-pointer whitespace-nowrap"
               >
                 Exit Demo
               </button>
             </div>
           </div>
         )}
-        <div className="mx-auto flex h-[52px] max-w-[1440px] items-center justify-between gap-8 px-4 sm:px-6 lg:h-[64px] lg:px-8">
+        <div className="mx-auto flex h-[52px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6 lg:h-[64px] lg:gap-8 lg:px-8">
           <button
             type="button"
             onClick={() => switchTab('closet')}
-            className="font-display inline-flex min-h-[44px] items-center gap-2.5 text-lg font-semibold tracking-tight text-[#222222] whitespace-nowrap shrink-0 cursor-pointer md:min-h-0 lg:text-xl"
+            className="font-display inline-flex min-h-[44px] items-center gap-2.5 text-lg font-semibold tracking-tight text-primary whitespace-nowrap shrink-0 cursor-pointer md:min-h-0 lg:text-xl"
           >
             <img
               src="/pwa-192x192.png"
@@ -2334,21 +2786,21 @@ export default function App() {
                   onClick={() => switchTab(id)}
                   className={`relative inline-flex items-center justify-center rounded-lg px-5 py-2 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#E5DFD3] text-[#222222]'
-                      : 'text-[#5F5B53] hover:bg-[#EFEBE2] hover:text-[#222222]'
+                      ? 'bg-active text-primary'
+                      : 'text-secondary hover:bg-surface-hover hover:text-primary'
                   }`}
                 >
                   <span>{label}</span>
                   {busy && (
                     <Loader2
-                      className="absolute top-1/2 right-1.5 h-3 w-3 -translate-y-1/2 animate-spin text-[#1E4E79]"
+                      className="absolute top-1/2 right-1.5 h-3 w-3 -translate-y-1/2 animate-spin text-accent"
                       aria-label="Prompt running"
                     />
                   )}
                   {!busy && doneDot && (
                     <span
                       aria-label="Prompt completed"
-                      className="absolute top-1/2 right-2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-[#1E4E79]"
+                      className="absolute top-1/2 right-2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-accent"
                     />
                   )}
                 </button>
@@ -2363,7 +2815,7 @@ export default function App() {
                 disabled
                 title="Google Drive Sync — Not available in Demo Mode"
                 aria-label="Google Drive Sync — Not available in Demo Mode"
-                className="inline-flex min-h-[40px] cursor-not-allowed items-center gap-1.5 rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-medium text-[#78736A] whitespace-nowrap shrink-0 md:min-h-[34px] md:px-3"
+                className="inline-flex min-h-[40px] cursor-not-allowed items-center gap-1.5 rounded-lg border border-subtle bg-recessed px-2.5 py-1.5 text-xs font-medium text-muted whitespace-nowrap shrink-0 md:min-h-[34px] md:px-3"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sync off</span>
@@ -2375,7 +2827,7 @@ export default function App() {
                 disabled={reconnectingDrive}
                 title="Google Drive token expired — reconnect to sync with Google Drive"
                 aria-label="Reconnect Google Drive"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#D97706]/45 bg-[#FEF3C7] px-2.5 py-1.5 text-xs font-medium text-[#92400E] transition-colors hover:bg-[#FDE68A] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer md:min-h-[34px] md:px-3"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-warning-border bg-warning-bg px-2.5 py-1.5 text-xs font-medium text-warning-text transition-colors hover:bg-warning-bg disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer md:min-h-[34px] md:px-3"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${reconnectingDrive ? 'animate-spin' : ''}`}
@@ -2396,17 +2848,18 @@ export default function App() {
                 disabled={manualSyncing}
                 title="Sync Profile, Closet, and Recommendations with Google Drive"
                 aria-label="Sync with Google Drive"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#D5CFC2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#222222] transition-colors hover:border-[#222222] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer md:min-h-[34px] md:px-3"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:border-primary disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer md:min-h-[34px] md:px-3"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${
-                    manualSyncing || syncStatus === 'syncing' ? 'animate-spin text-[#1E4E79]' : ''
+                    manualSyncing || syncStatus === 'syncing' ? 'animate-spin text-accent' : ''
                   }`}
                   aria-hidden="true"
                 />
                 <span>{manualSyncing ? 'Syncing...' : 'Sync'}</span>
               </button>
             )}
+            <ThemeDropdown theme={theme} onSelectTheme={setTheme} />
             <PWAInstallButton variant="header" />
           </div>
         </div>
@@ -2416,12 +2869,12 @@ export default function App() {
       <main
         className={`${
           isDemoMode ? 'pt-demo-mobile-header' : 'pt-mobile-header'
-        } pb-mobile-nav flex-1 lg:overflow-hidden`}
+        } pb-mobile-nav flex min-h-0 flex-1 flex-col lg:overflow-hidden`}
       >
         {syncError && (
           <div
             role="alert"
-            className="border-b border-[#FECDCA] bg-[#FEF3F2] px-4 py-2.5 text-xs text-[#B42318] sm:px-6 lg:px-8"
+            className="border-b border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text sm:px-6 lg:px-8"
           >
             <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
@@ -2434,7 +2887,7 @@ export default function App() {
                     href={syncError.actionUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md bg-[#B42318] px-3 py-1 text-xs font-medium text-white hover:bg-[#912018] md:min-h-0 md:px-2.5 md:text-[11px]"
+                    className="inline-flex min-h-[44px] items-center gap-1 rounded-md bg-danger px-3 py-1 text-xs font-medium text-white hover:bg-danger-hover md:min-h-0 md:px-2.5 md:text-[11px]"
                   >
                     Enable Drive API
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -2457,7 +2910,7 @@ export default function App() {
                       void refreshFromDrive({ silent: false, refreshRecs: true });
                     }
                   }}
-                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-[#F04438]/40 bg-white px-3 py-1 text-xs font-medium text-[#B42318] hover:bg-[#FEE4E2] cursor-pointer md:min-h-0 md:px-2.5 md:text-[11px]"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-danger/40 bg-surface px-3 py-1 text-xs font-medium text-danger-text hover:bg-danger-bg cursor-pointer md:min-h-0 md:px-2.5 md:text-[11px]"
                 >
                   <RefreshCw className="h-3 w-3" aria-hidden="true" />
                   {driveNeedsReconnect || !token ? 'Reconnect Drive' : 'Retry'}
@@ -2466,7 +2919,7 @@ export default function App() {
                   type="button"
                   onClick={() => setSyncError(null)}
                   aria-label="Dismiss error"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1 hover:bg-[#FEE4E2] cursor-pointer md:min-h-0 md:min-w-0"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded p-1 hover:bg-danger-bg cursor-pointer md:min-h-0 md:min-w-0"
                 >
                   <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
                 </button>
@@ -2520,10 +2973,23 @@ export default function App() {
             onSituationChange={setOutfitSituation}
             weather={outfitWeather}
             onWeatherChange={setOutfitWeather}
+            useLocalWeather={useLocalWeather}
+            onUseLocalWeatherChange={(next) => {
+              setUseLocalWeather(next);
+              if (!next) setWeatherNotice(null);
+            }}
+            localWeather={localWeather}
+            weatherLoading={weatherLoading}
+            weatherNotice={weatherNotice}
+            hasSavedLocation={hasSavedLocation}
             constraints={outfitConstraints}
             onConstraintsChange={setOutfitConstraints}
             selectedIds={outfitSelectedIds}
-            onSelectedIdsChange={setOutfitSelectedIds}
+            onSelectedIdsChange={(nextIds) => {
+              setOutfitSelectedIds(nextIds);
+              setBuiltFeedback(null);
+              setBuiltFeedbackError(null);
+            }}
             generatedMeta={outfitMeta}
             stylePreview={stylePreview}
             generatingOutfit={generatingOutfit}
@@ -2534,6 +3000,22 @@ export default function App() {
             onRandomOutfit={handleRandomOutfit}
             onClearOutfit={handleClearOutfit}
             onGenerateTryOn={() => void handleGenerateTryOn()}
+            savedOutfits={profile.savedOutfits ?? []}
+            onCreateSavedOutfit={handleCreateSavedOutfit}
+            onUpdateSavedOutfit={handleUpdateSavedOutfit}
+            onDeleteSavedOutfit={handleDeleteSavedOutfit}
+            onReorderSavedOutfits={handleReorderSavedOutfits}
+            onLoadSavedOutfit={handleLoadSavedOutfit}
+            builtFeedback={builtFeedback}
+            builtFeedbackLoading={builtFeedbackLoading}
+            builtFeedbackError={builtFeedbackError}
+            onAskBuiltFeedback={() => void handleAskBuiltFeedback()}
+            onClearBuiltFeedback={() => {
+              setBuiltFeedback(null);
+              setBuiltFeedbackError(null);
+            }}
+            onAskSavedOutfitFeedback={handleAskSavedOutfitFeedback}
+            onClearSavedOutfitFeedback={handleClearSavedOutfitFeedback}
             demoMode={isDemoMode}
           />
         )}
@@ -2574,7 +3056,7 @@ export default function App() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid min-h-16 grid-cols-4 border-t border-[#E5E1D8] bg-white/95 pt-1 pb-safe backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid min-h-16 grid-cols-4 border-t border-subtle bg-surface/95 pt-1 pb-safe backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
@@ -2587,7 +3069,7 @@ export default function App() {
               type="button"
               onClick={() => switchTab(id)}
               className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors cursor-pointer ${
-                active ? 'bg-[#F3EFE6] text-[#1E4E79]' : 'text-[#5F5B53]'
+                active ? 'bg-surface-hover text-accent' : 'text-secondary'
               }`}
             >
               <div className="relative">
@@ -2599,13 +3081,13 @@ export default function App() {
                 {busy && (
                   <span
                     aria-label="Prompt running"
-                    className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full border border-[#1E4E79] border-t-transparent animate-spin"
+                    className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full border border-accent border-t-transparent animate-spin"
                   />
                 )}
                 {!busy && doneDot && (
                   <span
                     aria-label="Prompt completed"
-                    className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-[#1E4E79]"
+                    className="absolute -top-0.5 -right-1.5 h-2 w-2 rounded-full bg-accent"
                   />
                 )}
               </div>
@@ -2621,7 +3103,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="animate-fade-settle bottom-above-nav fixed left-1/2 z-50 -translate-x-1/2 rounded-lg bg-[#222222] px-4 py-2 text-xs font-medium text-white shadow-md"
+          className="animate-fade-settle bottom-above-nav fixed left-1/2 z-50 -translate-x-1/2 rounded-lg bg-btn-primary px-4 py-2 text-xs font-medium text-btn-primary-text shadow-md"
         >
           {toast}
         </div>

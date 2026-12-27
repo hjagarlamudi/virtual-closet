@@ -105,7 +105,7 @@ function PercentControl({ label, value, min, max, disabled, onChange }: PercentC
 
   return (
     <div className="block">
-      <div className="flex items-center justify-between gap-2 text-[11px] text-[#5F5B53]">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-secondary">
         <span>{label}</span>
         <div className="flex items-center gap-0.5">
           <input
@@ -132,9 +132,9 @@ function PercentControl({ label, value, min, max, disabled, onChange }: PercentC
                 commit((e.target as HTMLInputElement).value);
               }
             }}
-            className="min-h-[36px] w-14 rounded border border-[#E5E1D8] bg-white px-2 py-1 text-right text-xs font-mono-tabular text-[#222222] outline-none focus:border-[#1E4E79] disabled:opacity-60 md:min-h-0 md:w-12 md:px-1.5 md:py-0.5 md:text-[11px]"
+            className="min-h-[36px] w-14 rounded border border-subtle bg-surface px-2 py-1 text-right text-xs font-mono-tabular text-primary outline-none focus:border-accent disabled:opacity-60 md:min-h-0 md:w-12 md:px-1.5 md:py-0.5 md:text-[11px]"
           />
-          <span className="text-[10px] font-mono-tabular text-[#78736A]">%</span>
+          <span className="text-[10px] font-mono-tabular text-muted">%</span>
         </div>
       </div>
       <input
@@ -145,7 +145,7 @@ function PercentControl({ label, value, min, max, disabled, onChange }: PercentC
         disabled={disabled}
         aria-label={`${label} slider`}
         onChange={(e) => onChange(clampNumber(Number(e.target.value), min, max))}
-        className="mt-1.5 h-6 w-full accent-[#1E4E79] cursor-pointer md:mt-1 md:h-auto"
+        className="mt-1.5 h-6 w-full accent-accent cursor-pointer md:mt-1 md:h-auto"
       />
     </div>
   );
@@ -269,10 +269,10 @@ export function ThumbnailStudioControls({
   return (
     <div className="w-full space-y-2">
       {/* 1. In-Browser Remove Background */}
-      <div className="rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] p-2.5 space-y-2">
+      <div className="rounded-lg border border-subtle bg-recessed p-2.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5" role="group" aria-label="Background fill color">
-            <span className="text-[11px] font-medium text-[#5F5B53]">BG</span>
+            <span className="text-[11px] font-medium text-secondary">BG</span>
             {(
               [
                 ['#FFFFFF', 'White'],
@@ -292,8 +292,8 @@ export function ThumbnailStudioControls({
                 <span
                   className={`h-7 w-7 rounded border transition-all md:h-5 md:w-5 ${
                     bgFill === hex
-                      ? 'border-[#1E4E79] ring-2 ring-[#1E4E79]/30'
-                      : 'border-[#C8C3B8] hover:border-[#222222]'
+                      ? 'border-accent ring-2 ring-accent/30'
+                      : 'border-strong hover:border-primary'
                   }`}
                   style={{ backgroundColor: hex }}
                 />
@@ -305,11 +305,11 @@ export function ThumbnailStudioControls({
             type="button"
             disabled={isBusy}
             onClick={() => void handleRemoveBg()}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[#D5CFC2] bg-white px-3 py-1.5 text-xs font-medium text-[#222222] transition-colors hover:border-[#1E4E79] hover:text-[#1E4E79] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap md:min-h-[30px] md:px-2.5 md:py-1 md:text-[11px]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-strong bg-surface px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer whitespace-nowrap md:min-h-[30px] md:px-2.5 md:py-1 md:text-[11px]"
           >
             {removingBg ? (
               <>
-                <Loader2 className="h-3 w-3 animate-spin text-[#1E4E79]" aria-hidden="true" />
+                <Loader2 className="h-3 w-3 animate-spin text-accent" aria-hidden="true" />
                 Working...
               </>
             ) : (
@@ -322,7 +322,7 @@ export function ThumbnailStudioControls({
         </div>
 
         {bgProgress && (
-          <div className="flex items-center gap-1.5 text-[11px] text-[#1E4E79]" role="status">
+          <div className="flex items-center gap-1.5 text-[11px] text-accent" role="status">
             <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" />
             <span className="truncate">{bgProgress}</span>
           </div>
@@ -331,19 +331,19 @@ export function ThumbnailStudioControls({
 
       {/* 2. Collapsible Client-Side Canvas Tint / Recolor */}
       {showRecolor && (
-        <div className="rounded-lg border border-[#E5E1D8] bg-[#FAF9F6] overflow-hidden">
+        <div className="rounded-lg border border-subtle bg-recessed overflow-hidden">
           <button
             type="button"
             onClick={() => setRecolorOpen((open) => !open)}
             aria-expanded={recolorOpen}
-            className="flex min-h-[44px] w-full items-center justify-between px-2.5 py-2 text-xs font-medium text-[#222222] hover:bg-[#F1EDE5] transition-colors cursor-pointer md:min-h-0 md:text-[11px]"
+            className="flex min-h-[44px] w-full items-center justify-between px-2.5 py-2 text-xs font-medium text-primary hover:bg-surface-hover transition-colors cursor-pointer md:min-h-0 md:text-[11px]"
           >
             <span className="inline-flex items-center gap-1.5">
-              <Palette className="h-3.5 w-3.5 text-[#1E4E79]" aria-hidden="true" />
+              <Palette className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               Tint / Recolor Thumbnail
             </span>
             <ChevronDown
-              className={`h-3.5 w-3.5 text-[#5F5B53] transition-transform ${
+              className={`h-3.5 w-3.5 text-secondary transition-transform ${
                 recolorOpen ? 'rotate-180' : ''
               }`}
               aria-hidden="true"
@@ -351,16 +351,16 @@ export function ThumbnailStudioControls({
           </button>
 
           {recolorOpen && (
-            <div className="space-y-2.5 border-t border-[#E5E1D8] p-2.5">
+            <div className="space-y-2.5 border-t border-subtle p-2.5">
               {/* Top row: Color Tint label + Reset button in top right */}
               <div>
                 <div className="flex items-center justify-between mb-1.5 gap-2">
                   <div className="min-w-0 flex items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-[#5F5B53] shrink-0">
+                    <span className="text-[11px] font-medium text-secondary shrink-0">
                       Color Tint
                     </span>
                     {options.tintColor && (
-                      <span className="text-[10px] font-mono-tabular text-[#78736A] truncate">
+                      <span className="text-[10px] font-mono-tabular text-muted truncate">
                         {options.tintFamily ? `${options.tintFamily} · ` : ''}
                         {hexToRgbLabel(options.tintColor)}
                       </span>
@@ -372,8 +372,8 @@ export function ThumbnailStudioControls({
                     onClick={handleResetRecolor}
                     className={`inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition-colors md:min-h-0 md:px-2 md:py-0.5 md:text-[11px] ${
                       dirty && !isBusy
-                        ? 'bg-[#1E4E79]/10 text-[#1E4E79] hover:bg-[#1E4E79]/20 cursor-pointer'
-                        : 'text-[#8F897F] cursor-not-allowed opacity-50'
+                        ? 'bg-accent/10 text-accent hover:bg-accent/20 cursor-pointer'
+                        : 'text-muted cursor-not-allowed opacity-50'
                     }`}
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
@@ -401,8 +401,8 @@ export function ThumbnailStudioControls({
                     <span
                       className={`flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold md:h-5 md:w-5 md:text-[9px] ${
                         !options.tintColor
-                          ? 'border-[#1E4E79] bg-white ring-2 ring-[#1E4E79]/30 text-[#1E4E79]'
-                          : 'border-[#C8C3B8] bg-white text-[#78736A]'
+                          ? 'border-accent bg-surface ring-2 ring-accent/30 text-accent'
+                          : 'border-strong bg-surface text-muted'
                       }`}
                     >
                       ×
@@ -433,7 +433,7 @@ export function ThumbnailStudioControls({
                         <span
                           className={`h-7 w-7 rounded-full border capitalize transition-transform md:h-5 md:w-5 ${
                             active
-                              ? 'scale-110 border-[#1E4E79] ring-2 ring-[#1E4E79]/35'
+                              ? 'scale-110 border-accent ring-2 ring-accent/35'
                               : 'border-black/15 hover:scale-105'
                           }`}
                           style={{ backgroundColor: hex }}
@@ -445,7 +445,7 @@ export function ThumbnailStudioControls({
 
                 <div className="mt-2 flex items-center gap-2">
                   <label
-                    className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[#C8C3B8] bg-white cursor-pointer hover:border-[#1E4E79] md:h-7 md:w-7"
+                    className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-strong bg-surface cursor-pointer hover:border-accent md:h-7 md:w-7"
                     title="Pick custom color (eyedropper / color picker)"
                   >
                     <input
@@ -466,7 +466,7 @@ export function ThumbnailStudioControls({
                       className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
                     <span
-                      className="h-7 w-7 rounded-sm border border-black/10 md:h-5 md:w-5"
+                      className="h-7 w-7 rounded-sm border border-primary/15 md:h-5 md:w-5"
                       style={{ backgroundColor: options.tintColor ?? '#FFFFFF' }}
                       aria-hidden="true"
                     />
@@ -494,7 +494,7 @@ export function ThumbnailStudioControls({
                     }}
                     placeholder="Hex (#2C4B7A) or RGB (44, 75, 122)"
                     aria-label="Custom hex or RGB tint color"
-                    className="min-h-[44px] min-w-0 flex-1 rounded-md border border-[#E5E1D8] bg-white px-2.5 py-2 text-xs font-mono-tabular text-[#222222] placeholder:text-[#8F897F] outline-none focus:border-[#1E4E79] md:min-h-0 md:px-2 md:py-1 md:text-[11px]"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-md border border-subtle bg-surface px-2.5 py-2 text-xs font-mono-tabular text-primary placeholder:text-muted outline-none focus:border-accent md:min-h-0 md:px-2 md:py-1 md:text-[11px]"
                   />
                 </div>
               </div>
@@ -550,7 +550,7 @@ export function ThumbnailStudioControls({
       )}
 
       {toolError && (
-        <p className="rounded-lg bg-[#FEF3F2] px-2.5 py-1.5 text-[11px] text-[#B42318]">
+        <p className="rounded-lg bg-danger-bg px-2.5 py-1.5 text-[11px] text-danger-text">
           {toolError}
         </p>
       )}

@@ -27,11 +27,32 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
   }
 
   try {
-    const { prompt, constraints, weather, items, profile } = body;
+    const { prompt, constraints, weather, local_weather, items, profile, excluded_signatures } = body;
     if (!Array.isArray(items) || items.length === 0) {
       res.status(400).json({ error: "Your closet has no items to build an outfit from." });
       return;
     }
+
+    const canonicalSig = (ids: number[]): string =>
+      Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0)))
+        .sort((a, b) => a - b)
+        .join("|");
+
+    const excludedSet = new Set<string>(
+      Array.isArray(excluded_signatures)
+        ? excluded_signatures
+            .map((s) => (typeof s === "string" ? s.trim() : ""))
+            .filter(Boolean)
+            .map((sig) =>
+              canonicalSig(
+                sig
+                  .split("|")
+                  .map((p) => Number(p))
+              )
+            )
+            .filter(Boolean)
+        : []
+    );
 
     const safeConstraints =
       constraints && typeof constraints === "object"
@@ -60,60 +81,178 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
       typeof weather === "string" && ["hot", "mild", "cold", "rainy"].includes(weather)
         ? weather
         : "mild";
+
+    let safeLocalWeather: Record<string, unknown> | null = null;
+    if (local_weather && typeof local_weather === "object") {
+      const lw = local_weather as Record<string, unknown>;
+      const tempF = typeof lw.temperature_f === "number" && Number.isFinite(lw.temperature_f)
+        ? Math.round(lw.temperature_f)
+        : null;
+      const condition = typeof lw.condition === "string" && lw.condition.trim()
+        ? lw.condition.trim()
+        : null;
+      if (tempF !== null && condition) {
+        safeLocalWeather = {
+          temperature_f: tempF,
+          condition,
+          precipitation_in:
+            typeof lw.precipitation_in === "number" && Number.isFinite(lw.precipitation_in)
+              ? Math.max(0, Number(lw.precipitation_in.toFixed(2)))
+              : 0,
+          rain_in:
+            typeof lw.rain_in === "number" && Number.isFinite(lw.rain_in)
+              ? Math.max(0, Number(lw.rain_in.toFixed(2)))
+              : 0,
+        };
+        if (typeof lw.high_f === "number" && Number.isFinite(lw.high_f)) {
+          safeLocalWeather.high_f = Math.round(lw.high_f);
+        }
+        if (typeof lw.low_f === "number" && Number.isFinite(lw.low_f)) {
+          safeLocalWeather.low_f = Math.round(lw.low_f);
+        }
+        if (
+          typeof lw.peak_precip_probability === "number" &&
+          Number.isFinite(lw.peak_precip_probability)
+        ) {
+          safeLocalWeather.peak_precip_probability = Math.min(
+            100,
+            Math.max(0, Math.round(lw.peak_precip_probability))
+          );
+        }
+        if (typeof lw.peak_precip_time === "string" && lw.peak_precip_time.trim()) {
+          safeLocalWeather.peak_precip_time = lw.peak_precip_time.trim();
+        }
+        if (typeof lw.forecast_later_wet === "boolean") {
+          safeLocalWeather.forecast_later_wet = lw.forecast_later_wet;
+        }
+        if (typeof lw.later_wet_condition === "string" && lw.later_wet_condition.trim()) {
+          safeLocalWeather.later_wet_condition = lw.later_wet_condition.trim();
+        }
+        if (typeof lw.rest_of_day_summary === "string" && lw.rest_of_day_summary.trim()) {
+          safeLocalWeather.rest_of_day_summary = lw.rest_of_day_summary.trim();
+        }
+        if (typeof lw.location === "string" && lw.location.trim()) {
+          safeLocalWeather.location = lw.location.trim();
+        }
+        if (typeof lw.weather_code === "number" && Number.isFinite(lw.weather_code)) {
+          safeLocalWeather.weather_code = Math.round(lw.weather_code);
+        }
+      }
+    }
+
+    const safeStyleProfile: Record<string, unknown> = {};
+    const rawStyle = profile?.style_profile;
+    if (rawStyle && typeof rawStyle === "object") {
+      const sp = rawStyle as Record<string, unknown>;
+      if (typeof sp.age === "number" && Number.isFinite(sp.age) && sp.age > 0) {
+        safeStyleProfile.age = Math.round(sp.age);
+      }
+      if (typeof sp.gender === "string" && sp.gender.trim()) {
+        safeStyleProfile.gender = sp.gender.trim();
+      }
+      if (typeof sp.city === "string" && sp.city.trim()) {
+        safeStyleProfile.city = sp.city.trim();
+      }
+      if (typeof sp.state === "string" && sp.state.trim()) {
+        safeStyleProfile.state = sp.state.trim();
+      }
+      if (typeof sp.skinTone === "string" && sp.skinTone.trim()) {
+        safeStyleProfile.skinTone = sp.skinTone.trim();
+      }
+      if (typeof sp.stylePreferences === "string" && sp.stylePreferences.trim()) {
+        safeStyleProfile.stylePreferences = sp.stylePreferences.trim();
+      }
+    }
+
+    const weatherSummaryForDefault = safeLocalWeather
+      ? typeof safeLocalWeather.rest_of_day_summary === "string"
+        ? safeLocalWeather.rest_of_day_summary
+        : `${safeLocalWeather.temperature_f}°F and ${String(safeLocalWeather.condition).toLowerCase()}`
+      : `${safeWeather} weather`;
+
     const userPrompt =
       typeof prompt === "string" && prompt.trim()
         ? prompt.trim()
-        : `Put together a versatile, well-proportioned outfit suited for ${safeWeather} weather.`;
+        : `Put together a versatile, well-proportioned outfit suited for ${weatherSummaryForDefault}.`;
 
-    const ai = getGeminiClient();
-    const interaction = await ai.interactions.create({
-      model: "gemini-3.5-flash-lite",
-      system_instruction:
-        "You are a personal wardrobe stylist. Build one cohesive outfit strictly using item_id values that exist in the provided wardrobe array. Match the specified weather condition (hot, mild, cold, or rainy) thoughtfully when selecting layers and fabrics. Respect every category constraint: 'required' means select at least 1 item from that category if any exist in the wardrobe; 'disabled' means never select any item from that category; 'optional' means include only if it elevates the outfit. Output concise, practical styling notes without fluff.",
-      input: JSON.stringify({
-        request: userPrompt,
-        weather: safeWeather,
-        category_constraints: safeConstraints,
-        sizing_and_body: profile?.sizing_targets ?? {},
-        wardrobe: compactItems,
-      }),
-      generation_config: { thinking_level: "minimal" },
-      store: false,
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: {
-          type: "object",
-          properties: {
-            title: { type: "string" },
-            setting_mood: {
-              type: "string",
-              enum: ["studio", "office", "cold_weather", "gym", "evening", "casual_day"],
-            },
-            selected_item_ids: {
-              type: "array",
-              items: { type: "string" },
-            },
-            rationale: { type: "string" },
-            missing_note: { type: "string" },
-          },
-          required: ["title", "setting_mood", "selected_item_ids", "rationale"],
-        },
-      },
-    });
-
-    const rawText = interaction.output_text?.trim();
-    if (!rawText) {
-      res.status(502).json({ error: "No outfit returned from Gemini." });
-      return;
+    const inputPayload: Record<string, unknown> = {
+      request: userPrompt,
+      weather_preset: safeWeather,
+      category_constraints: safeConstraints,
+      sizing_and_body: profile?.sizing_targets ?? {},
+      wardrobe: compactItems,
+    };
+    if (safeLocalWeather) {
+      inputPayload.local_weather = safeLocalWeather;
     }
-    const parsed = JSON.parse(rawText);
+    if (Object.keys(safeStyleProfile).length > 0) {
+      inputPayload.style_profile = safeStyleProfile;
+    }
+    if (excludedSet.size > 0) {
+      inputPayload.excluded_outfit_signatures = Array.from(excludedSet);
+    }
+
     const validIds = new Set(compactItems.map((i) => i.item_id));
-    parsed.selected_item_ids = Array.isArray(parsed.selected_item_ids)
-      ? parsed.selected_item_ids
-          .map((id: unknown) => Number(id))
-          .filter((id: number) => Number.isInteger(id) && validIds.has(id))
-      : [];
+    const ai = getGeminiClient();
+
+    const runInteraction = async (extraDirective?: string) => {
+      const payload = extraDirective
+        ? { ...inputPayload, deduplication_note: extraDirective }
+        : inputPayload;
+      const interaction = await ai.interactions.create({
+        model: "gemini-3.5-flash-lite",
+        system_instruction:
+          "You are a personal wardrobe stylist. Build one cohesive outfit strictly using item_id values that exist in the provided wardrobe array. Never repeat any exact item combination whose sorted pipe-delimited item_id signature appears in excluded_outfit_signatures — pick a meaningfully fresh combination instead. When local_weather is provided, prioritize BOTH current conditions and the full rest-of-day forecast through midnight (high_f/low_f temperature swing, peak_precip_probability, peak_precip_time, forecast_later_wet, later_wet_condition, and rest_of_day_summary) over weather_preset. Plan for changing conditions later today: include removable layers or outerwear when temperatures drop or warm up across the day, and choose weather-appropriate outerwear and water-resistant footwear whenever rain or snow is forecast later even if it is currently dry. When local_weather is omitted, match weather_preset (hot, mild, cold, or rainy) thoughtfully. When style_profile is provided, tailor silhouettes, color harmony, and pieces to the user's age, gender, skinTone, and stylePreferences (strictly respecting any noted dislikes or things to avoid). Respect every category constraint: 'required' means select at least 1 item from that category if any exist in the wardrobe; 'disabled' means never select any item from that category; 'optional' means include only if it elevates the outfit. Output concise, practical styling notes without fluff.",
+        input: JSON.stringify(payload),
+        generation_config: { thinking_level: "minimal" },
+        store: false,
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              title: { type: "string" },
+              setting_mood: {
+                type: "string",
+                enum: ["studio", "office", "cold_weather", "gym", "evening", "casual_day"],
+              },
+              selected_item_ids: {
+                type: "array",
+                items: { type: "string" },
+              },
+              rationale: { type: "string" },
+              missing_note: { type: "string" },
+            },
+            required: ["title", "setting_mood", "selected_item_ids", "rationale"],
+          },
+        },
+      });
+
+      const rawText = interaction.output_text?.trim();
+      if (!rawText) {
+        throw new Error("No outfit returned from Gemini.");
+      }
+      const parsed = JSON.parse(rawText);
+      parsed.selected_item_ids = Array.isArray(parsed.selected_item_ids)
+        ? parsed.selected_item_ids
+            .map((id: unknown) => Number(id))
+            .filter((id: number) => Number.isInteger(id) && validIds.has(id))
+        : [];
+      return parsed;
+    };
+
+    let parsed = await runInteraction();
+    const firstSig = canonicalSig(parsed.selected_item_ids);
+    if (firstSig && excludedSet.has(firstSig)) {
+      const retry = await runInteraction(
+        `Your previous selection (${firstSig}) matched an already-saved outfit. Pick a different combination of items not in excluded_outfit_signatures.`
+      );
+      const retrySig = canonicalSig(retry.selected_item_ids);
+      if (retry.selected_item_ids.length > 0 && !excludedSet.has(retrySig)) {
+        parsed = retry;
+      }
+    }
 
     res.status(200).json({ outfit: parsed });
   } catch (err) {

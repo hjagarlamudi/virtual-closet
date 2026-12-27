@@ -8,6 +8,7 @@ import extractGarmentHandler from "./api/closet/extract-garment.ts";
 import lookupProductHandler from "./api/closet/lookup-product.ts";
 import discoverRecommendHandler from "./api/discover/recommend.ts";
 import generateOutfitHandler from "./api/outfit/generate.ts";
+import feedbackOutfitHandler from "./api/outfit/feedback.ts";
 import stylePreviewHandler from "./api/outfit/style-preview.ts";
 import driveTokenHandler from "./api/drive-token.ts";
 import ownerLoginHandler from "./api/owner-login.ts";
@@ -31,6 +32,9 @@ async function startServer() {
   });
   app.all("/api/outfit/generate", (req: Request, res: Response) => {
     void generateOutfitHandler(req, res);
+  });
+  app.all("/api/outfit/feedback", (req: Request, res: Response) => {
+    void feedbackOutfitHandler(req, res);
   });
   app.all("/api/outfit/style-preview", (req: Request, res: Response) => {
     void stylePreviewHandler(req, res);
