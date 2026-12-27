@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+dev-dist/
+coverage/
+.aistudio/
+.DS_Store
+*.log
+*.local
+.env*
+!.env.example
+tmp/
+test-results/
+playwright-report/

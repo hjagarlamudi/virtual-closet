@@ -1,0 +1,6 @@
+{
+  "name": "Virtual Closet",
+  "description": "A personal, local-first wardrobe catalog, outfit builder, virtual styling preview, and AI-assisted gap discovery app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

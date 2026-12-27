@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="stoneBg" x1="64" y1="24" x2="448" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4DFD4" />
+      <stop offset="55%" stop-color="#D9D3C7" />
+      <stop offset="100%" stop-color="#CDC5B6" />
+    </linearGradient>
+    <linearGradient id="interiorGold" x1="256" y1="112" x2="256" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFE5CF" />
+      <stop offset="45%" stop-color="#E5D8BE" />
+      <stop offset="100%" stop-color="#D6BE8E" />
+    </linearGradient>
+    <linearGradient id="espressoDoorLeft" x1="104" y1="96" x2="224" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#412F21" />
+      <stop offset="100%" stop-color="#2D1F15" />
+    </linearGradient>
+    <linearGradient id="espressoDoorRight" x1="288" y1="96" x2="408" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B2A1E" />
+      <stop offset="100%" stop-color="#271B12" />
+    </linearGradient>
+    <linearGradient id="brassBar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E0BE7D" />
+      <stop offset="55%" stop-color="#C9A25E" />
+      <stop offset="100%" stop-color="#9E793B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Warm stone/taupe squircle (#D9D3C7) -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#stoneBg)" />
+  <rect x="17" y="17" width="478" height="478" rx="111" stroke="#BFB7A7" stroke-width="3" />
+
+  <!-- Cream-gold interior recess (#E5D8BE) -->
+  <rect x="196" y="114" width="120" height="284" fill="url(#interiorGold)" />
+  <rect x="196" y="114" width="120" height="14" fill="#F4EFE4" />
+  <rect x="196" y="384" width="120" height="14" fill="#EFE8DA" />
+
+  <!-- Horizontal brass rod -->
+  <rect x="198" y="158" width="116" height="12" rx="5" fill="url(#brassBar)" />
+
+  <!-- Delicate cream-gold hanger silhouette -->
+  <path
+    d="M256 158c0-9 7-15 13-15 6 0 11 4 11 10 0 5-4 9-10 11l-14 5v11"
+    stroke="#F5EEDC"
+    stroke-width="7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M256 180L207 215c-4 3-2 9 3 9h92c5 0 7-6 3-9L256 180Z"
+    fill="#F4EBD6"
+    stroke="#C9A25E"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+
+  <!-- Left espresso brown ajar door (#332419) -->
+  <path
+    d="M108 118c0-6 4-11 10-12l96-20c6-1 12 3 12 9v322c0 6-6 10-12 9l-96-20c-6-1-10-6-10-12V118Z"
+    fill="url(#espressoDoorLeft)"
+  />
+  <path d="M218 87l8 1v336l-8 1V87Z" fill="#241810" />
+
+  <!-- Right espresso brown ajar door (#332419) -->
+  <path
+    d="M404 118c0-6-4-11-10-12l-96-20c-6-1-12 3-12 9v322c0 6 6 10 12 9l96-20c6-1 10-6 10-12V118Z"
+    fill="url(#espressoDoorRight)"
+  />
+  <path d="M294 87l-8 1v336l8 1V87Z" fill="#241810" />
+
+  <!-- Brushed-gold vertical handles (#C9A25E) -->
+  <rect x="190" y="236" width="14" height="7" rx="3.5" fill="#9E793B" />
+  <rect x="190" y="283" width="14" height="7" rx="3.5" fill="#9E793B" />
+  <rect x="188" y="218" width="12" height="86" rx="6" fill="url(#brassBar)" />
+
+  <rect x="308" y="236" width="14" height="7" rx="3.5" fill="#9E793B" />
+  <rect x="308" y="283" width="14" height="7" rx="3.5" fill="#9E793B" />
+  <rect x="312" y="218" width="12" height="86" rx="6" fill="url(#brassBar)" />
+</svg>
