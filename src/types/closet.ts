@@ -30,7 +30,7 @@ export type ConstraintState = 'required' | 'optional' | 'disabled';
 
 export type WeatherOption = 'hot' | 'mild' | 'cold' | 'rainy';
 
-export type AppTab = 'profile' | 'closet' | 'outfit' | 'discover';
+export type AppTab = 'profile' | 'closet' | 'outfit' | 'trip' | 'discover';
 
 export interface MaterialSpec {
   fiber: string;
@@ -63,6 +63,7 @@ export interface WardrobeItem {
   /** Optional user-driven note (always serialized as string in wardrobe.json) */
   notes: string;
   image_file_id: string | null;
+  unavailable?: boolean;
   created_at: string;
 }
 
@@ -257,6 +258,153 @@ export function normalizeSavedOutfits(raw: unknown): SavedOutfit[] {
   return out;
 }
 
+export interface TripStop {
+  location: string;
+  startDate: string;
+  endDate: string;
+  notes?: string;
+}
+
+export interface TripSuggestedOutfit {
+  dayLabel: string;
+  note?: string;
+  itemIds: string[];
+}
+
+export interface Trip {
+  id: string;
+  name: string;
+  stops: TripStop[];
+  vibe?: string;
+  packedItemIds: string[];
+  checkedItemIds: string[];
+  pinnedItemIds?: string[];
+  suggestedOutfits: TripSuggestedOutfit[];
+  carryOnBags?: number;
+  checkedBags?: number;
+  packedQuantities?: Record<string, number>;
+}
+
+export function normalizeTripItemIds(rawIds: unknown): string[] {
+  if (!Array.isArray(rawIds)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of rawIds) {
+    if (typeof raw === 'number' && Number.isInteger(raw) && raw > 0) {
+      const s = String(raw);
+      if (!seen.has(s)) {
+        seen.add(s);
+        out.push(s);
+      }
+    } else if (typeof raw === 'string') {
+      const trimmed = raw.trim();
+      if (trimmed && !seen.has(trimmed)) {
+        seen.add(trimmed);
+        out.push(trimmed);
+      }
+    }
+  }
+  return out;
+}
+
+export function normalizeTrips(raw: unknown): Trip[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Trip[] = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const entry = raw[i];
+    if (!entry || typeof entry !== 'object') continue;
+    const r = entry as Record<string, unknown>;
+    const id =
+      typeof r.id === 'string' && r.id.trim()
+        ? r.id.trim()
+        : `trip_${i + 1}_${Date.now()}`;
+    const name =
+      typeof r.name === 'string' && r.name.trim()
+        ? r.name.trim()
+        : 'Untitled Trip';
+
+    const stops: TripStop[] = Array.isArray(r.stops)
+      ? r.stops
+          .filter((s): s is Record<string, unknown> => Boolean(s) && typeof s === 'object')
+          .map((s) => {
+            const stopNotes =
+              typeof s.notes === 'string' && s.notes.trim() ? s.notes.trim() : undefined;
+            return {
+              location: typeof s.location === 'string' ? s.location.trim() : '',
+              startDate: typeof s.startDate === 'string' ? s.startDate.trim() : '',
+              endDate: typeof s.endDate === 'string' ? s.endDate.trim() : '',
+              ...(stopNotes ? { notes: stopNotes } : {}),
+            };
+          })
+      : [];
+
+    const vibe = typeof r.vibe === 'string' && r.vibe.trim() ? r.vibe.trim() : undefined;
+    const packedItemIds = normalizeTripItemIds(r.packedItemIds);
+    const checkedItemIds = normalizeTripItemIds(r.checkedItemIds).filter((cid) =>
+      packedItemIds.includes(cid)
+    );
+    const pinnedItemIds = normalizeTripItemIds(r.pinnedItemIds).filter((pid) =>
+      packedItemIds.includes(pid)
+    );
+
+    const carryOnBags =
+      typeof r.carryOnBags === 'number' && Number.isFinite(r.carryOnBags) && r.carryOnBags >= 0
+        ? Math.min(6, Math.round(r.carryOnBags))
+        : 1;
+    const checkedBags =
+      typeof r.checkedBags === 'number' && Number.isFinite(r.checkedBags) && r.checkedBags >= 0
+        ? Math.min(8, Math.round(r.checkedBags))
+        : 0;
+
+    const packedQuantities: Record<string, number> = {};
+    if (r.packedQuantities && typeof r.packedQuantities === 'object') {
+      for (const [k, v] of Object.entries(r.packedQuantities as Record<string, unknown>)) {
+        const num = Number(v);
+        if (Number.isFinite(num) && num >= 1) {
+          packedQuantities[String(k).trim()] = Math.min(99, Math.round(num));
+        }
+      }
+    }
+
+    const suggestedOutfits: TripSuggestedOutfit[] = Array.isArray(r.suggestedOutfits)
+      ? r.suggestedOutfits
+          .filter((o): o is Record<string, unknown> => Boolean(o) && typeof o === 'object')
+          .map((o, idx) => {
+            const dayLabel =
+              typeof o.dayLabel === 'string' && o.dayLabel.trim()
+                ? o.dayLabel.trim()
+                : `Day ${idx + 1}`;
+            const note =
+              typeof o.note === 'string' && o.note.trim() ? o.note.trim() : undefined;
+            const itemIds = normalizeTripItemIds(o.itemIds);
+            return {
+              dayLabel,
+              ...(note ? { note } : {}),
+              itemIds,
+            };
+          })
+          .filter((o) => o.itemIds.length > 0)
+      : [];
+
+    out.push({
+      id,
+      name,
+      stops,
+      ...(vibe ? { vibe } : {}),
+      packedItemIds,
+      checkedItemIds,
+      ...(pinnedItemIds.length > 0 ? { pinnedItemIds } : {}),
+      suggestedOutfits,
+      carryOnBags,
+      checkedBags,
+      packedQuantities,
+    });
+  }
+
+  return out;
+}
+
 export interface ProfileData {
   schema_version: '1.0';
   updated_at: string;
@@ -268,6 +416,7 @@ export interface ProfileData {
   sizing_targets: SizingTargets;
   style_profile: StyleProfile;
   savedOutfits: SavedOutfit[];
+  trips?: Trip[];
   reference_images: {
     front_file_id: string | null;
     side_file_id: string | null;

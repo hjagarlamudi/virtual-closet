@@ -3,6 +3,8 @@ import {
   ArrowDown,
   ArrowUp,
   Camera,
+  Check,
+  CheckSquare,
   ChevronDown,
   Copy,
   ImagePlus,
@@ -56,6 +58,7 @@ interface ClosetTabProps {
     compressedImageDataUrl?: string | null
   ) => Promise<void>;
   onUpdateItem: (item: WardrobeItem) => void;
+  onUpdateItems?: (itemIds: number[], patch: Partial<WardrobeItem>) => void;
   onDuplicateItem: (item: WardrobeItem) => Promise<number | null>;
   onReplaceItemPhoto: (item: WardrobeItem, compressedImageDataUrl: string) => Promise<string | void>;
   onClearItemPhoto: (item: WardrobeItem) => Promise<void>;
@@ -234,6 +237,10 @@ interface ClosetItemCardProps {
   imgVersion?: number | string;
   isSelected: boolean;
   onSelect: (itemId: number) => void;
+  selectMode: boolean;
+  isBulkSelected: boolean;
+  onBulkSelect: (itemId: number) => void;
+  onToggleAvailable: (item: WardrobeItem) => void;
 }
 
 const ClosetGridCard = memo(function ClosetGridCard({
@@ -242,21 +249,58 @@ const ClosetGridCard = memo(function ClosetGridCard({
   imgVersion,
   isSelected,
   onSelect,
+  selectMode,
+  isBulkSelected,
+  onBulkSelect,
+  onToggleAvailable,
 }: ClosetItemCardProps) {
   const label = formatItemLabel(item);
   const matSummary = formatMaterials(item.materials);
   const qty = item.quantity ?? 1;
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(item.item_id)}
-      className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-surface text-left transition-all duration-150 cursor-pointer ${
-        isSelected
-          ? 'border-accent ring-2 ring-accent/15'
-          : 'border-subtle hover:-translate-y-0.5 hover:border-strong'
+    <div
+      onClick={() => {
+        if (selectMode) onBulkSelect(item.item_id);
+        else onSelect(item.item_id);
+      }}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-xl border bg-surface text-left transition-all duration-150 cursor-pointer ${
+        item.unavailable ? 'opacity-60' : ''
+      } ${
+        selectMode && isBulkSelected
+          ? 'border-accent ring-2 ring-accent/30 bg-accent-soft'
+          : isSelected
+            ? 'border-accent ring-2 ring-accent/15'
+            : 'border-subtle hover:-translate-y-0.5 hover:border-strong'
       }`}
     >
+      {selectMode ? (
+        <span
+          aria-hidden="true"
+          className={`absolute top-2 left-2 z-10 flex h-6 w-6 items-center justify-center rounded-md border shadow-sm transition-colors ${
+            isBulkSelected ? 'border-accent bg-accent text-accent-text' : 'border-strong bg-surface/95 text-transparent'
+          }`}
+        >
+          <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleAvailable(item);
+          }}
+          title={item.unavailable ? 'Mark as available' : 'Mark as unavailable'}
+          className={`absolute top-2 left-2 z-10 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm transition-colors cursor-pointer ${
+            item.unavailable
+              ? 'bg-danger-bg text-danger-text border border-danger/30'
+              : 'bg-surface/90 text-secondary border border-subtle hover:bg-surface hover:text-primary'
+          }`}
+        >
+          {item.unavailable ? 'Unavailable' : 'Available'}
+        </button>
+      )}
+
       <GarmentThumbnail
         src={imgSrc}
         version={imgVersion}
@@ -279,7 +323,7 @@ const ClosetGridCard = memo(function ClosetGridCard({
           </span>
         )}
       </div>
-    </button>
+    </div>
   );
 });
 
@@ -289,19 +333,37 @@ const ClosetListRow = memo(function ClosetListRow({
   imgVersion,
   isSelected,
   onSelect,
+  selectMode,
+  isBulkSelected,
+  onBulkSelect,
+  onToggleAvailable,
 }: ClosetItemCardProps) {
   const label = formatItemLabel(item);
   const matSummary = formatMaterials(item.materials);
   const qty = item.quantity ?? 1;
 
   return (
-    <button
-      type="button"
-      onClick={() => onSelect(item.item_id)}
+    <div
+      onClick={() => {
+        if (selectMode) onBulkSelect(item.item_id);
+        else onSelect(item.item_id);
+      }}
       className={`flex w-full items-center gap-4 px-4 py-3 text-left transition-colors cursor-pointer ${
-        isSelected ? 'bg-accent/[0.08]' : 'hover:bg-recessed'
+        item.unavailable ? 'opacity-60' : ''
+      } ${
+        selectMode && isBulkSelected ? 'bg-accent/[0.12]' : isSelected ? 'bg-accent/[0.08]' : 'hover:bg-recessed'
       }`}
     >
+      {selectMode && (
+        <span
+          aria-hidden="true"
+          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border shadow-sm transition-colors ${
+            isBulkSelected ? 'border-accent bg-accent text-accent-text' : 'border-strong bg-surface text-transparent'
+          }`}
+        >
+          <Check className="h-3 w-3 stroke-[2.5]" />
+        </span>
+      )}
       <div className="h-14 w-11 shrink-0 overflow-hidden rounded-md border border-subtle">
         <GarmentThumbnail
           src={imgSrc}
@@ -315,9 +377,16 @@ const ClosetListRow = memo(function ClosetListRow({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-primary">
-          {label}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-medium text-primary">
+            {label}
+          </p>
+          {item.unavailable && (
+            <span className="shrink-0 rounded bg-danger-bg px-1.5 py-0.5 text-[10px] font-semibold text-danger-text border border-danger/25">
+              Unavailable
+            </span>
+          )}
+        </div>
         <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-secondary">
           <span
             className="inline-block h-2 w-2 rounded-full border border-primary/15"
@@ -334,15 +403,30 @@ const ClosetListRow = memo(function ClosetListRow({
             </span>
           )}
         </p>
-        <p className="mt-1 text-xs font-mono-tabular text-secondary sm:hidden">
-          {item.tag_size ? `Size ${item.tag_size} · ` : ''}Qty {qty}
-        </p>
       </div>
-      <div className="hidden shrink-0 text-right text-xs font-mono-tabular text-secondary sm:block">
-        {item.tag_size && <div>Size {item.tag_size}</div>}
-        <div className="text-muted">Qty {qty}</div>
+      <div className="hidden shrink-0 items-center gap-3 text-right text-xs font-mono-tabular text-secondary sm:flex">
+        {!selectMode && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleAvailable(item);
+            }}
+            className={`rounded px-2 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+              item.unavailable
+                ? 'bg-danger-bg text-danger-text border-danger/30 hover:bg-danger/20'
+                : 'bg-surface text-secondary border-subtle hover:text-primary hover:border-strong'
+            }`}
+          >
+            {item.unavailable ? 'Unavailable' : 'Available'}
+          </button>
+        )}
+        <div>
+          {item.tag_size && <div>Size {item.tag_size}</div>}
+          <div className="text-muted">Qty {qty}</div>
+        </div>
       </div>
-    </button>
+    </div>
   );
 });
 
@@ -1055,6 +1139,7 @@ export const ClosetTab = memo(function ClosetTab({
   onAddItem,
   onAddMultipleItems,
   onUpdateItem,
+  onUpdateItems,
   onDuplicateItem,
   onReplaceItemPhoto,
   onClearItemPhoto,
@@ -1075,6 +1160,24 @@ export const ClosetTab = memo(function ClosetTab({
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<WardrobeItem | null>(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedCardIds, setSelectedCardIds] = useState<Set<number>>(new Set());
+
+  const handleToggleAvailable = useCallback(
+    (item: WardrobeItem) => {
+      onUpdateItem({ ...item, unavailable: !item.unavailable });
+    },
+    [onUpdateItem]
+  );
+
+  const handleBulkSelect = useCallback((itemId: number) => {
+    setSelectedCardIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }, []);
 
   const filterScrollRef = useRef<HTMLDivElement>(null);
   const filterDragRef = useRef<{ active: boolean; startX: number; scrollLeft: number; moved: boolean }>({
@@ -1313,6 +1416,23 @@ export const ClosetTab = memo(function ClosetTab({
 
               <button
                 type="button"
+                onClick={() => {
+                  const next = !selectMode;
+                  setSelectMode(next);
+                  if (!next) setSelectedCardIds(new Set());
+                }}
+                className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer sm:px-3.5 md:min-h-[42px] ${
+                  selectMode
+                    ? 'border-accent bg-accent text-accent-text'
+                    : 'border-strong bg-surface text-primary hover:bg-surface-hover'
+                }`}
+              >
+                <CheckSquare className="h-4 w-4" aria-hidden="true" />
+                <span>{selectMode ? 'Cancel Select' : 'Select'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setAddOpen(true)}
                 className="ml-auto inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-accent-text transition-colors hover:bg-accent-hover whitespace-nowrap cursor-pointer sm:ml-0 sm:px-4 md:min-h-[42px]"
               >
@@ -1322,6 +1442,65 @@ export const ClosetTab = memo(function ClosetTab({
             </div>
           </div>
 
+          {/* Bulk Select Action Bar */}
+          {selectMode && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle bg-accent-soft px-4 py-2.5 sm:px-6">
+              <div className="flex items-center gap-2 text-xs font-semibold text-primary">
+                <span>{selectedCardIds.size} selected</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCardIds(new Set(filteredItems.map((i) => i.item_id)))}
+                  className="min-h-[34px] rounded-md border border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-primary hover:border-strong cursor-pointer"
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCardIds(new Set())}
+                  className="min-h-[34px] rounded-md border border-subtle bg-surface px-2.5 py-1 text-xs font-medium text-secondary hover:text-primary cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedCardIds.size === 0}
+                  onClick={() => {
+                    onUpdateItems?.([...selectedCardIds], { unavailable: false });
+                    setSelectedCardIds(new Set());
+                    setSelectMode(false);
+                  }}
+                  className="min-h-[34px] rounded-md border border-strong bg-surface px-2.5 py-1 text-xs font-medium text-primary hover:border-primary disabled:opacity-50 cursor-pointer"
+                >
+                  Mark Available
+                </button>
+                <button
+                  type="button"
+                  disabled={selectedCardIds.size === 0}
+                  onClick={() => {
+                    onUpdateItems?.([...selectedCardIds], { unavailable: true });
+                    setSelectedCardIds(new Set());
+                    setSelectMode(false);
+                  }}
+                  className="min-h-[34px] rounded-md border border-strong bg-surface px-2.5 py-1 text-xs font-medium text-primary hover:border-primary disabled:opacity-50 cursor-pointer"
+                >
+                  Mark Unavailable
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCardIds(new Set());
+                    setSelectMode(false);
+                  }}
+                  className="min-h-[34px] rounded-md bg-btn-primary px-3 py-1 text-xs font-medium text-btn-primary-text cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Interactive Category Filter Buttons (swipe on touch, drag or wheel-scroll on desktop preview) */}
           <div
             ref={filterScrollRef}
@@ -1330,7 +1509,7 @@ export const ClosetTab = memo(function ClosetTab({
             onPointerUp={handleFilterPointerUp}
             onPointerLeave={handleFilterPointerUp}
             onPointerCancel={handleFilterPointerUp}
-            className="no-scrollbar mt-3 flex touch-pan-x select-none items-center gap-1.5 overflow-x-auto pb-0.5 cursor-grab active:cursor-grabbing lg:cursor-auto"
+            className="no-scrollbar mt-3 flex touch-pan-x select-none items-center gap-1.5 overflow-x-auto pb-0.5 cursor-grab active:cursor-grabbing lg:cursor-auto px-4 sm:px-6"
           >
             <button
               type="button"
@@ -1408,6 +1587,10 @@ export const ClosetTab = memo(function ClosetTab({
                   imgVersion={getItemVersion(item)}
                   isSelected={item.item_id === selectedItemId}
                   onSelect={handleSelectItem}
+                  selectMode={selectMode}
+                  isBulkSelected={selectedCardIds.has(item.item_id)}
+                  onBulkSelect={handleBulkSelect}
+                  onToggleAvailable={handleToggleAvailable}
                 />
               ))}
             </div>
@@ -1421,6 +1604,10 @@ export const ClosetTab = memo(function ClosetTab({
                   imgVersion={getItemVersion(item)}
                   isSelected={item.item_id === selectedItemId}
                   onSelect={handleSelectItem}
+                  selectMode={selectMode}
+                  isBulkSelected={selectedCardIds.has(item.item_id)}
+                  onBulkSelect={handleBulkSelect}
+                  onToggleAvailable={handleToggleAvailable}
                 />
               ))}
             </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { AlertCircle, Compass, ExternalLink, Layers, Loader2, RefreshCw, Shirt, User, X } from 'lucide-react';
+import { AlertCircle, Compass, ExternalLink, Layers, Loader2, Luggage, RefreshCw, Shirt, User, X } from 'lucide-react';
 import { ClosetTab } from './components/ClosetTab';
 import { DiscoverTab } from './components/DiscoverTab';
 import { GoogleSignInScreen } from './components/GoogleSignInScreen';
@@ -10,6 +10,7 @@ import { OutfitBuilderTab, type SituationOption } from './components/OutfitBuild
 import { ProfileTab, type SyncStatus } from './components/ProfileTab';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { ThemeDropdown } from './components/ThemeDropdown';
+import { TripPlannerTab } from './components/TripPlannerTab';
 import { applyTheme, getStoredTheme, type ThemeId } from './lib/theme';
 import {
   buildDemoOutfit,
@@ -90,6 +91,7 @@ import {
   type ProfileData,
   type SavedOutfit,
   type StylingPreview,
+  type Trip,
   type WardrobeData,
   type WardrobeItem,
   type WardrobeSummary,
@@ -100,6 +102,7 @@ const NAV_ITEMS: Array<{ id: AppTab; label: string; icon: typeof User }> = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'closet', label: 'Closet', icon: Shirt },
   { id: 'outfit', label: 'Outfit Builder', icon: Layers },
+  { id: 'trip', label: 'Trip Planner', icon: Luggage },
   { id: 'discover', label: 'Discover', icon: Compass },
 ];
 
@@ -249,10 +252,13 @@ export default function App() {
     ...ALL_OPTIONAL_CONSTRAINTS,
   });
   const [outfitSelectedIds, setOutfitSelectedIds] = useState<number[]>([]);
+  const [outfitPinnedItemIds, setOutfitPinnedItemIds] = useState<string[]>([]);
   const [outfitMeta, setOutfitMeta] = useState<GeneratedOutfit | null>(null);
   const [stylePreview, setStylePreview] = useState<StylingPreview | null>(null);
   const [generatingOutfit, setGeneratingOutfit] = useState(false);
   const [generatingTryOn, setGeneratingTryOn] = useState(false);
+  const [generatingTrip, setGeneratingTrip] = useState(false);
+  const [selectedTripId, setSelectedTripId] = useState<string | null>(null);
   const [outfitError, setOutfitError] = useState<string | null>(null);
   const [builtFeedback, setBuiltFeedback] = useState<string | null>(null);
   const [builtFeedbackLoading, setBuiltFeedbackLoading] = useState(false);
@@ -686,6 +692,7 @@ export default function App() {
     setDiscoverMessages([]);
     setDiscoverError(null);
     setOutfitSelectedIds([]);
+    setOutfitPinnedItemIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
     setOutfitError(null);
@@ -745,6 +752,7 @@ export default function App() {
     setDiscoverMessages([]);
     setDiscoverError(null);
     setOutfitSelectedIds([]);
+    setOutfitPinnedItemIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
     setOutfitError(null);
@@ -783,6 +791,7 @@ export default function App() {
     setPromptRecs([]);
     setDiscoverMessages([]);
     setOutfitSelectedIds([]);
+    setOutfitPinnedItemIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
     setBuiltFeedback(null);
@@ -920,6 +929,7 @@ export default function App() {
     setPromptRecs([]);
     setDiscoverMessages([]);
     setOutfitSelectedIds([]);
+    setOutfitPinnedItemIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
     setBuiltFeedback(null);
@@ -1647,6 +1657,7 @@ export default function App() {
       setPromptRecs([]);
       setDiscoverMessages([]);
       setOutfitSelectedIds([]);
+      setOutfitPinnedItemIds([]);
       setOutfitMeta(null);
       setStylePreview(null);
       setBuiltFeedback(null);
@@ -1690,6 +1701,37 @@ export default function App() {
     [isDemoMode, user, persistWardrobeToDrive, showToast]
   );
 
+  const handleUpdateItems = useCallback(
+    (itemIds: number[], patch: Partial<WardrobeItem>) => {
+      const idSet = new Set(itemIds);
+      const nextItems = wardrobeRef.current.items.map((it) =>
+        idSet.has(it.item_id) ? { ...it, ...patch } : it
+      );
+      if (isDemoMode) {
+        const saved: WardrobeData = {
+          ...wardrobeRef.current,
+          updated_at: new Date().toISOString(),
+          items: nextItems,
+        };
+        wardrobeRef.current = saved;
+        setWardrobe(saved);
+        showToast('Changes saved (demo only)');
+        return;
+      }
+      const nextRaw: WardrobeData = {
+        ...wardrobeRef.current,
+        items: nextItems,
+      };
+      const saved = user ? saveCachedWardrobe(user.uid, nextRaw) : { ...nextRaw, updated_at: new Date().toISOString() };
+      wardrobeRef.current = saved;
+      setWardrobe(saved);
+      persistWardrobeToDrive(saved);
+      showToast('Changes saved');
+    },
+    [isDemoMode, user, persistWardrobeToDrive, showToast]
+  );
+
+
   const pruneDeletedItemFromOutfits = useCallback(
     (deletedItemId: number) => {
       setOutfitSelectedIds((prev) =>
@@ -1709,10 +1751,38 @@ export default function App() {
           updatedAt: nowIso,
         };
       });
-      if (changed) {
+      const deletedIdStr = String(deletedItemId);
+      setOutfitPinnedItemIds((prev) =>
+        prev.includes(deletedIdStr) ? prev.filter((id) => id !== deletedIdStr) : prev
+      );
+      const currentTrips = profileRef.current.trips ?? [];
+      let tripsChanged = false;
+      const nextTrips = currentTrips.map((trip) => {
+        const hasPacked = trip.packedItemIds.includes(deletedIdStr);
+        const hasChecked = trip.checkedItemIds.includes(deletedIdStr);
+        const hasPinned = (trip.pinnedItemIds ?? []).includes(deletedIdStr);
+        const hasInOutfit = trip.suggestedOutfits.some((o) => o.itemIds.includes(deletedIdStr));
+        if (!hasPacked && !hasChecked && !hasPinned && !hasInOutfit) return trip;
+        tripsChanged = true;
+        const nextPinned = (trip.pinnedItemIds ?? []).filter((id) => id !== deletedIdStr);
+        return {
+          ...trip,
+          packedItemIds: trip.packedItemIds.filter((id) => id !== deletedIdStr),
+          checkedItemIds: trip.checkedItemIds.filter((id) => id !== deletedIdStr),
+          ...(nextPinned.length > 0 ? { pinnedItemIds: nextPinned } : { pinnedItemIds: [] }),
+          suggestedOutfits: trip.suggestedOutfits
+            .map((o) => ({
+              ...o,
+              itemIds: o.itemIds.filter((id) => id !== deletedIdStr),
+            }))
+            .filter((o) => o.itemIds.length > 0),
+        };
+      });
+      if (changed || tripsChanged) {
         handleSaveProfile({
           ...profileRef.current,
-          savedOutfits: nextSaved,
+          ...(changed ? { savedOutfits: nextSaved } : {}),
+          ...(tripsChanged ? { trips: nextTrips } : {}),
         });
       }
     },
@@ -1799,10 +1869,19 @@ export default function App() {
       requestPrompt: string,
       activeConstraints: Record<Category, ConstraintState>,
       activeWeather: WeatherOption,
-      activeSituation: SituationOption
+      activeSituation: SituationOption,
+      mode: 'preset' | 'prompt' = 'preset',
+      includeUnavailable: boolean = false
     ) => {
       if (wardrobe.items.length === 0) {
         setOutfitError('Add at least one item in your Closet before building an outfit.');
+        return;
+      }
+
+      const isPromptOnly = mode === 'prompt';
+      const trimmedPrompt = requestPrompt.trim();
+      if (isPromptOnly && !trimmedPrompt) {
+        setOutfitError('Enter a description of the outfit or occasion first.');
         return;
       }
 
@@ -1820,12 +1899,25 @@ export default function App() {
         .map((o) => o.signature || computeOutfitSignature(o.itemIds))
         .filter(Boolean);
 
-      const combinedPrompt = requestPrompt.trim()
-        ? `${SITUATION_PROMPTS[activeSituation]} Additional note: ${requestPrompt.trim()}`
+      const combinedPrompt = isPromptOnly
+        ? trimmedPrompt
         : SITUATION_PROMPTS[activeSituation];
 
+      const activePinnedNumericIds = Array.from(
+        new Set(
+          outfitPinnedItemIds
+            .map((raw) => Number(raw))
+            .filter((id) => Number.isInteger(id) && wardrobe.items.some((it) => it.item_id === id))
+        )
+      );
+      const activePinnedSet = new Set(activePinnedNumericIds);
+
       const eligibleItems = wardrobe.items
-        .filter((it) => activeConstraints[it.category] !== 'disabled')
+        .filter(
+          (it) =>
+            activePinnedSet.has(it.item_id) ||
+            ((includeUnavailable || !it.unavailable) && activeConstraints[it.category] !== 'disabled')
+        )
         .map(compactItemForOutfit);
 
       if (eligibleItems.length === 0) {
@@ -1835,7 +1927,7 @@ export default function App() {
       }
 
       let resolvedWeather: LocalWeatherData | null = null;
-      if (useLocalWeather && hasSavedLocation) {
+      if (!isPromptOnly && useLocalWeather && hasSavedLocation) {
         if (isDemoMode) {
           resolvedWeather = localWeather ?? buildDemoLocalWeather(savedCity, savedState);
         } else if (
@@ -1861,23 +1953,50 @@ export default function App() {
 
       if (isDemoMode) {
         const eligibleDemoItems = wardrobe.items.filter(
-          (it) => activeConstraints[it.category] !== 'disabled'
+          (it) =>
+            activePinnedSet.has(it.item_id) ||
+            ((includeUnavailable || !it.unavailable) && activeConstraints[it.category] !== 'disabled')
         );
         if (eligibleDemoItems.length === 0) {
           setOutfitError('All matching categories are disabled. Enable at least one category with items.');
           setGeneratingOutfit(false);
           return;
         }
-        const weatherSummary = resolvedWeather
+        let demoSituation: SituationOption = activeSituation;
+        let demoWeather: WeatherOption = resolvedWeather ? resolvedWeather.bucket : activeWeather;
+        let weatherSummary: string | null = resolvedWeather
           ? `${resolvedWeather.restOfDaySummary} in ${resolvedWeather.resolvedName}`
           : null;
+
+        if (isPromptOnly) {
+          const lower = trimmedPrompt.toLowerCase();
+          demoSituation =
+            /\b(formal|wedding|black tie|gala|cocktail|suit|tux)\b/.test(lower)
+              ? 'formal'
+              : /\b(office|work|business|meeting|interview|smart[\s-]?casual)\b/.test(lower)
+                ? 'office'
+                : /\b(gym|workout|run|running|lift|training|athletic)\b/.test(lower)
+                  ? 'gym'
+                  : 'casual';
+          demoWeather =
+            /\b(rain|rainy|wet|storm|drizzle)\b/.test(lower)
+              ? 'rainy'
+              : /\b(cold|winter|snow|chilly|freezing|coat)\b/.test(lower)
+                ? 'cold'
+                : /\b(hot|summer|warm|heat|beach|humid)\b/.test(lower)
+                  ? 'hot'
+                  : 'mild';
+          weatherSummary = null;
+        }
+
         const demoOutfit = buildDemoOutfit(
-          wardrobe.items,
+          eligibleDemoItems,
           activeConstraints,
-          activeSituation,
-          resolvedWeather ? resolvedWeather.bucket : activeWeather,
+          demoSituation,
+          demoWeather,
           weatherSummary,
-          excludedSignatures
+          excludedSignatures,
+          activePinnedNumericIds
         );
         setOutfitMeta(demoOutfit);
         setOutfitSelectedIds(demoOutfit.selected_item_ids);
@@ -1892,27 +2011,30 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
           body: JSON.stringify({
+            mode,
             prompt: combinedPrompt,
             constraints: activeConstraints,
-            weather: resolvedWeather ? resolvedWeather.bucket : activeWeather,
-            local_weather: resolvedWeather
-              ? {
-                  temperature_f: resolvedWeather.temperatureF,
-                  high_f: resolvedWeather.highF,
-                  low_f: resolvedWeather.lowF,
-                  condition: resolvedWeather.condition,
-                  precipitation_in: resolvedWeather.precipitationIn,
-                  rain_in: resolvedWeather.rainIn,
-                  peak_precip_probability: resolvedWeather.peakPrecipProbability,
-                  peak_precip_time: resolvedWeather.peakPrecipTimeLabel,
-                  forecast_later_wet: resolvedWeather.forecastLaterWet,
-                  later_wet_condition: resolvedWeather.laterWetCondition,
-                  rest_of_day_summary: resolvedWeather.restOfDaySummary,
-                  weather_code: resolvedWeather.weatherCode,
-                  location: resolvedWeather.resolvedName,
-                }
-              : null,
+            weather: isPromptOnly ? null : resolvedWeather ? resolvedWeather.bucket : activeWeather,
+            local_weather:
+              !isPromptOnly && resolvedWeather
+                ? {
+                    temperature_f: resolvedWeather.temperatureF,
+                    high_f: resolvedWeather.highF,
+                    low_f: resolvedWeather.lowF,
+                    condition: resolvedWeather.condition,
+                    precipitation_in: resolvedWeather.precipitationIn,
+                    rain_in: resolvedWeather.rainIn,
+                    peak_precip_probability: resolvedWeather.peakPrecipProbability,
+                    peak_precip_time: resolvedWeather.peakPrecipTimeLabel,
+                    forecast_later_wet: resolvedWeather.forecastLaterWet,
+                    later_wet_condition: resolvedWeather.laterWetCondition,
+                    rest_of_day_summary: resolvedWeather.restOfDaySummary,
+                    weather_code: resolvedWeather.weatherCode,
+                    location: resolvedWeather.resolvedName,
+                  }
+                : null,
             excluded_signatures: excludedSignatures,
+            pinned_item_ids: activePinnedNumericIds.map(String),
             items: eligibleItems,
             profile: {
               sizing_targets: profile.sizing_targets,
@@ -1938,6 +2060,7 @@ export default function App() {
     [
       isDemoMode,
       wardrobe.items,
+      outfitPinnedItemIds,
       profile,
       useLocalWeather,
       hasSavedLocation,
@@ -1949,23 +2072,43 @@ export default function App() {
     ]
   );
 
-  const handleRandomOutfit = useCallback(() => {
+  const handleRandomOutfit = useCallback((includeUnavailable: boolean = false) => {
     setOutfitError(null);
     setStylePreview(null);
     setBuiltFeedback(null);
     setBuiltFeedbackError(null);
-    const ids = pickRandomOutfit(wardrobe.items, outfitConstraints, outfitSelectedIds);
+    const pinnedSet = new Set(outfitPinnedItemIds);
+    const pinnedItems = wardrobe.items.filter((it) => pinnedSet.has(String(it.item_id)));
+    const pool = includeUnavailable
+      ? wardrobe.items
+      : wardrobe.items.filter((it) => !it.unavailable);
+    const ids = pickRandomOutfit(pool, outfitConstraints, outfitSelectedIds, pinnedItems);
     setOutfitSelectedIds(ids);
     setOutfitMeta({
       title: 'Random Combination',
       setting_mood: 'casual_day',
       selected_item_ids: ids,
-      rationale: 'Pulled at random from your closet honoring the active category rules.',
+      rationale:
+        pinnedItems.length > 0
+          ? 'Locked your pinned pieces and rolled the remaining slots at random honoring active category rules.'
+          : 'Pulled at random from your closet honoring the active category rules.',
     });
-  }, [wardrobe.items, outfitConstraints, outfitSelectedIds]);
+  }, [wardrobe.items, outfitConstraints, outfitSelectedIds, outfitPinnedItemIds]);
+
+  const handleToggleOutfitPin = useCallback((itemId: number) => {
+    const idStr = String(itemId);
+    setOutfitPinnedItemIds((prev) =>
+      prev.includes(idStr) ? prev.filter((x) => x !== idStr) : [...prev, idStr]
+    );
+  }, []);
+
+  const handleClearOutfitPins = useCallback(() => {
+    setOutfitPinnedItemIds([]);
+  }, []);
 
   const handleClearOutfit = useCallback(() => {
     setOutfitSelectedIds([]);
+    setOutfitPinnedItemIds([]);
     setOutfitMeta(null);
     setStylePreview(null);
     setBuiltFeedback(null);
@@ -2031,6 +2174,63 @@ export default function App() {
     [handleSaveProfile, isDemoMode, showToast]
   );
 
+  const handleSaveTrip = useCallback(
+    (trip: Trip) => {
+      const existing = profileRef.current.trips ?? [];
+      const idx = existing.findIndex((t) => t.id === trip.id);
+      const nextTrips =
+        idx >= 0
+          ? existing.map((t, i) => (i === idx ? trip : t))
+          : [trip, ...existing];
+      handleSaveProfile({
+        ...profileRef.current,
+        trips: nextTrips,
+      });
+      showToast(isDemoMode ? 'Saved trip (demo only)' : 'Saved trip');
+    },
+    [handleSaveProfile, isDemoMode, showToast]
+  );
+
+  const handleDeleteTrip = useCallback(
+    (tripId: string) => {
+      const existing = profileRef.current.trips ?? [];
+      handleSaveProfile({
+        ...profileRef.current,
+        trips: existing.filter((t) => t.id !== tripId),
+      });
+      showToast(isDemoMode ? 'Deleted trip (demo only)' : 'Deleted trip');
+    },
+    [handleSaveProfile, isDemoMode, showToast]
+  );
+
+  const handleSaveTripOutfitToSavedOutfits = useCallback(
+    (name: string, itemIds: number[]) => {
+      const cleanIds = normalizeOutfitItemIds(itemIds);
+      if (cleanIds.length === 0) return;
+      const sig = computeOutfitSignature(cleanIds);
+      const existing = profileRef.current.savedOutfits ?? [];
+      if (existing.some((o) => (o.signature || computeOutfitSignature(o.itemIds)) === sig)) {
+        showToast('Already in Saved Outfits');
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      const nextOutfit: SavedOutfit = {
+        id: `outfit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: name.trim() || 'Trip Outfit',
+        itemIds: cleanIds,
+        signature: sig,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      handleSaveProfile({
+        ...profileRef.current,
+        savedOutfits: [nextOutfit, ...existing],
+      });
+      showToast(isDemoMode ? 'Saved to Saved Outfits (demo only)' : 'Saved to Saved Outfits');
+    },
+    [handleSaveProfile, isDemoMode, showToast]
+  );
+
   const handleReorderSavedOutfits = useCallback(
     (orderedIds: string[]) => {
       const existing = profileRef.current.savedOutfits ?? [];
@@ -2060,6 +2260,10 @@ export default function App() {
     setBuiltFeedback(null);
     setBuiltFeedbackError(null);
     setOutfitSelectedIds(outfit.itemIds);
+    setOutfitPinnedItemIds((prev) => {
+      const nextSet = new Set(outfit.itemIds.map(String));
+      return prev.filter((id) => nextSet.has(id));
+    });
     setOutfitMeta({
       title: outfit.name,
       setting_mood: 'casual_day',
@@ -2681,6 +2885,7 @@ export default function App() {
 
   const isTabBusy = (id: AppTab) => {
     if (id === 'outfit') return generatingOutfit || generatingTryOn;
+    if (id === 'trip') return generatingTrip;
     if (id === 'discover') return discoverLoading || refreshingWardrobe;
     return false;
   };
@@ -2935,6 +3140,7 @@ export default function App() {
             onAddItem={handleAddItem}
             onAddMultipleItems={handleAddMultipleItems}
             onUpdateItem={handleUpdateItem}
+            onUpdateItems={handleUpdateItems}
             onDuplicateItem={handleDuplicateItem}
             onReplaceItemPhoto={handleReplaceItemPhoto}
             onClearItemPhoto={handleClearItemPhoto}
@@ -2967,8 +3173,13 @@ export default function App() {
             constraints={outfitConstraints}
             onConstraintsChange={setOutfitConstraints}
             selectedIds={outfitSelectedIds}
+            pinnedItemIds={outfitPinnedItemIds}
+            onTogglePinItem={handleToggleOutfitPin}
+            onClearPins={handleClearOutfitPins}
             onSelectedIdsChange={(nextIds) => {
+              const nextSet = new Set(nextIds.map(String));
               setOutfitSelectedIds(nextIds);
+              setOutfitPinnedItemIds((prev) => prev.filter((id) => nextSet.has(id)));
               setBuiltFeedback(null);
               setBuiltFeedbackError(null);
             }}
@@ -2977,9 +3188,9 @@ export default function App() {
             generatingOutfit={generatingOutfit}
             generatingTryOn={generatingTryOn}
             errorMsg={outfitError}
-            onRunGenerate={(p, c, w, s) => void runOutfitGeneration(p, c, w, s)}
+            onRunGenerate={(p, c, w, s, m, inc) => void runOutfitGeneration(p, c, w, s, m, inc)}
             onCancelGenerate={handleCancelOutfit}
-            onRandomOutfit={handleRandomOutfit}
+            onRandomOutfit={(inc) => handleRandomOutfit(inc)}
             onClearOutfit={handleClearOutfit}
             onGenerateTryOn={() => void handleGenerateTryOn()}
             savedOutfits={profile.savedOutfits ?? []}
@@ -2998,6 +3209,26 @@ export default function App() {
             }}
             onAskSavedOutfitFeedback={handleAskSavedOutfitFeedback}
             onClearSavedOutfitFeedback={handleClearSavedOutfitFeedback}
+            demoMode={isDemoMode}
+          />
+        )}
+        {activeTab === 'trip' && (
+          <TripPlannerTab
+            profile={profile}
+            wardrobeItems={wardrobe.items}
+            savedOutfits={profile.savedOutfits ?? []}
+            trips={profile.trips ?? []}
+            selectedTripId={selectedTripId}
+            onSelectTripId={setSelectedTripId}
+            images={images}
+            imageVersions={imageVersions}
+            imageCacheBustVersion={imageCacheBustVersion}
+            generating={generatingTrip}
+            onGeneratingChange={setGeneratingTrip}
+            onSaveTrip={handleSaveTrip}
+            onDeleteTrip={handleDeleteTrip}
+            onSaveOutfitToSavedOutfits={handleSaveTripOutfitToSavedOutfits}
+            onToast={showToast}
             demoMode={isDemoMode}
           />
         )}
@@ -3038,12 +3269,18 @@ export default function App() {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid min-h-16 grid-cols-4 border-t border-subtle bg-surface/95 pt-1 pb-safe backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid min-h-16 grid-cols-5 border-t border-subtle bg-surface/95 pt-1 pb-safe backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
           const busy = isTabBusy(id);
           const doneDot = Boolean(completedDots[id]) && !active;
+          const mobileLabel =
+            label === 'Outfit Builder'
+              ? 'Outfits'
+              : label === 'Trip Planner'
+                ? 'Trips'
+                : label;
 
           return (
             <button
@@ -3074,7 +3311,7 @@ export default function App() {
                 )}
               </div>
               <span className="max-w-full truncate text-[10px] font-medium tracking-tight">
-                {label === 'Outfit Builder' ? 'Outfits' : label}
+                {mobileLabel}
               </span>
             </button>
           );

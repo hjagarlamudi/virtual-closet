@@ -3,8 +3,8 @@ import {
   normalizeSavedOutfits,
   normalizeStyleProfile,
   normalizeSubType,
+  normalizeTrips,
   type ProfileData,
-  type StyleProfile,
   type WardrobeData,
 } from '../types/closet';
 
@@ -41,6 +41,7 @@ export function createEmptyProfile(): ProfileData {
     },
     style_profile: { ...DEFAULT_STYLE_PROFILE },
     savedOutfits: [],
+    trips: [],
     reference_images: {
       front_file_id: null,
       side_file_id: null,
@@ -363,6 +364,7 @@ export function loadCachedProfile(uid: string): ProfileData | null {
       sizing_targets: { ...empty.sizing_targets, ...(parsed.sizing_targets ?? {}) },
       style_profile: normalizeStyleProfile(styleRaw),
       savedOutfits: normalizeSavedOutfits(savedOutfitsRaw),
+      trips: normalizeTrips(parsed.trips),
       reference_images: {
         front_file_id: parsed.reference_images?.front_file_id ?? null,
         side_file_id: parsed.reference_images?.side_file_id ?? null,
@@ -386,6 +388,7 @@ export function saveCachedProfile(uid: string, profile: ProfileData): ProfileDat
     updated_at: new Date().toISOString(),
     style_profile: normalizeStyleProfile(profile.style_profile),
     savedOutfits: normalizeSavedOutfits(profile.savedOutfits),
+    trips: normalizeTrips(profile.trips),
   };
   try {
     localStorage.setItem(`${PROFILE_CACHE_PREFIX}${uid}`, JSON.stringify(next));
@@ -502,6 +505,7 @@ export function normalizeWardrobeData(raw: unknown): {
         : [],
       notes: notesStr,
       image_file_id: typeof rawItem.image_file_id === 'string' ? rawItem.image_file_id : null,
+      ...(rawItem.unavailable === true ? { unavailable: true } : {}),
       created_at:
         typeof rawItem.created_at === 'string' ? rawItem.created_at : new Date().toISOString(),
     };

@@ -54,6 +54,8 @@ export function ManualOutfitModal({
   const [categoryFilter, setCategoryFilter] = useState<'all' | Category>('all');
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const [includeUnavailable, setIncludeUnavailable] = useState(true);
+
   const validWardrobeIdSet = useMemo(
     () => new Set(wardrobeItems.map((it) => it.item_id)),
     [wardrobeItems]
@@ -70,6 +72,7 @@ export function ManualOutfitModal({
     }
     setSearchQuery('');
     setCategoryFilter('all');
+    setIncludeUnavailable(true);
     setConfirmDelete(false);
   }, [open, mode, initialOutfit, initialItemIds, initialName, validWardrobeIdSet]);
 
@@ -99,7 +102,8 @@ export function ManualOutfitModal({
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return wardrobeItems.filter((item) => {
+    const baseItems = includeUnavailable ? wardrobeItems : wardrobeItems.filter((i) => !i.unavailable);
+    return baseItems.filter((item) => {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
       if (!q) return true;
       const haystack = [
@@ -115,7 +119,7 @@ export function ManualOutfitModal({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [wardrobeItems, categoryFilter, searchQuery]);
+  }, [wardrobeItems, categoryFilter, searchQuery, includeUnavailable]);
 
   const toggleItem = (itemId: number) => {
     setCheckedIds((prev) =>
@@ -217,7 +221,7 @@ export function ManualOutfitModal({
               )}
             </div>
 
-            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="relative flex-1">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
@@ -231,6 +235,15 @@ export function ManualOutfitModal({
                   className="min-h-[40px] w-full rounded-lg border border-subtle bg-recessed py-1.5 pr-3 pl-9 text-sm text-primary placeholder:text-muted outline-none transition-colors focus:border-accent focus:bg-surface"
                 />
               </div>
+              <label className="inline-flex min-h-[36px] shrink-0 items-center gap-2 text-xs font-medium text-secondary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeUnavailable}
+                  onChange={(e) => setIncludeUnavailable(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-strong text-accent focus:ring-accent"
+                />
+                <span>Include unavailable items</span>
+              </label>
             </div>
 
             <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">

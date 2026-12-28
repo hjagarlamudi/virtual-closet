@@ -516,3 +516,375 @@ export async function fetchLocalWeather(
   weatherCache.set(normalizeLocationKey(cleanCity, cleanState), data);
   return data;
 }
+
+export interface TripStopWeather {
+  location: string;
+  resolvedName: string;
+  startDate: string;
+  endDate: string;
+  source: 'forecast' | 'historical' | 'fallback' | 'demo';
+  highF: number | null;
+  lowF: number | null;
+  precipProbability: number | null;
+  condition: string | null;
+  rainLikely: boolean;
+  summary: string;
+}
+
+const tripStopWeatherCache = new Map<string, TripStopWeather>();
+
+function parseIsoDateParts(isoDate: string): { year: number; month: number; day: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return { year, month, day };
+}
+
+function shiftIsoDateBackOneYear(isoDate: string, targetYear: number): string | null {
+  const p = parseIsoDateParts(isoDate);
+  if (!p) return null;
+  let day = p.day;
+  const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  if (p.month === 2 && p.day === 29 && !isLeap(targetYear)) {
+    day = 28;
+  }
+  return `${targetYear}-${String(p.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function extractCityLabel(location: string): string {
+  const first = location.split(',')[0]?.trim();
+  return first || location.trim() || 'Stop';
+}
+
+export function buildDemoTripWeather(stop: {
+  location: string;
+  startDate: string;
+  endDate: string;
+}): TripStopWeather {
+  const loc = stop.location.trim() || 'Destination';
+  const cityLabel = extractCityLabel(loc);
+  const lower = loc.toLowerCase();
+
+  if (lower.includes('london')) {
+    return {
+      location: loc,
+      resolvedName: 'London, United Kingdom',
+      startDate: stop.startDate,
+      endDate: stop.endDate,
+      source: 'demo',
+      highF: 55,
+      lowF: 42,
+      precipProbability: 65,
+      condition: 'Light rain',
+      rainLikely: true,
+      summary: `${cityLabel}: 42°–55°F · rain likely`,
+    };
+  }
+  if (lower.includes('amsterdam')) {
+    return {
+      location: loc,
+      resolvedName: 'Amsterdam, Netherlands',
+      startDate: stop.startDate,
+      endDate: stop.endDate,
+      source: 'demo',
+      highF: 52,
+      lowF: 40,
+      precipProbability: 30,
+      condition: 'Partly cloudy',
+      rainLikely: false,
+      summary: `${cityLabel}: 40°–52°F`,
+    };
+  }
+  if (lower.includes('tokyo') || lower.includes('kyoto')) {
+    return {
+      location: loc,
+      resolvedName: loc,
+      startDate: stop.startDate,
+      endDate: stop.endDate,
+      source: 'demo',
+      highF: 64,
+      lowF: 49,
+      precipProbability: 25,
+      condition: 'Mostly clear',
+      rainLikely: false,
+      summary: `${cityLabel}: 49°–64°F`,
+    };
+  }
+  if (lower.includes('miami') || lower.includes('honolulu') || lower.includes('cancun')) {
+    return {
+      location: loc,
+      resolvedName: loc,
+      startDate: stop.startDate,
+      endDate: stop.endDate,
+      source: 'demo',
+      highF: 84,
+      lowF: 72,
+      precipProbability: 45,
+      condition: 'Warm & humid',
+      rainLikely: true,
+      summary: `${cityLabel}: 72°–84°F · rain likely`,
+    };
+  }
+
+  return {
+    location: loc,
+    resolvedName: loc,
+    startDate: stop.startDate,
+    endDate: stop.endDate,
+    source: 'demo',
+    highF: 62,
+    lowF: 47,
+    precipProbability: 20,
+    condition: 'Partly cloudy',
+    rainLikely: false,
+    summary: `${cityLabel}: 47°–62°F (demo estimate)`,
+  };
+}
+
+function formatCompactTripSummary(
+  cityLabel: string,
+  lowF: number | null,
+  highF: number | null,
+  rainLikely: boolean,
+  isHistorical: boolean
+): string {
+  const parts: string[] = [];
+  if (lowF !== null && highF !== null) {
+    parts.push(`${cityLabel}: ${lowF}°–${highF}°F`);
+  } else {
+    parts.push(`${cityLabel}: typical seasonal weather`);
+  }
+  if (rainLikely) {
+    parts.push('rain likely');
+  }
+  const base = parts.join(' · ');
+  return isHistorical && lowF !== null && highF !== null ? `${base} (seasonal)` : base;
+}
+
+/**
+ * Fetches Open-Meteo daily forecast (within 16 days) or previous-year historical seasonal
+ * weather (>16 days out) for a trip stop. Never throws — falls back gracefully so callers
+ * can let Gemini infer seasonal weather from location and dates.
+ */
+export async function fetchTripStopWeather(
+  stop: { location: string; startDate: string; endDate: string },
+  signal?: AbortSignal
+): Promise<TripStopWeather> {
+  const location = stop.location.trim();
+  const cityLabel = extractCityLabel(location);
+  const startDate = stop.startDate.trim();
+  const endDate = stop.endDate.trim() || startDate;
+
+  const fallbackResult = (reason?: string): TripStopWeather => ({
+    location,
+    resolvedName: location,
+    startDate,
+    endDate,
+    source: 'fallback',
+    highF: null,
+    lowF: null,
+    precipProbability: null,
+    condition: reason ?? null,
+    rainLikely: false,
+    summary: `${cityLabel}: seasonal estimate`,
+  });
+
+  if (!location || !parseIsoDateParts(startDate)) {
+    return fallbackResult();
+  }
+
+  const normalizedEnd = parseIsoDateParts(endDate) && endDate >= startDate ? endDate : startDate;
+  const cacheKey = `${location.toLowerCase()}|${startDate}|${normalizedEnd}`;
+  const hit = tripStopWeatherCache.get(cacheKey);
+  if (hit) return hit;
+
+  try {
+    // 1. Geocode location
+    const geoQuery = encodeURIComponent(location);
+    const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${geoQuery}&count=5&language=en&format=json`;
+    let geoJson = await fetchJsonWithTimeout(geoUrl, signal);
+    let results: GeocodingResult[] = Array.isArray(geoJson?.results) ? geoJson.results : [];
+
+    let stateHint = '';
+    if (location.includes(',')) {
+      const parts = location.split(',').map((p) => p.trim()).filter(Boolean);
+      stateHint = parts[1] ?? '';
+      if (results.length === 0 && parts[0]) {
+        const cityOnlyUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(parts[0])}&count=10&language=en&format=json`;
+        geoJson = await fetchJsonWithTimeout(cityOnlyUrl, signal);
+        results = Array.isArray(geoJson?.results) ? geoJson.results : [];
+      }
+    }
+
+    const match = stateHint ? matchStateResult(results, stateHint) : results[0] ?? null;
+    if (
+      !match ||
+      typeof match.latitude !== 'number' ||
+      typeof match.longitude !== 'number'
+    ) {
+      return fallbackResult('Location lookup unavailable');
+    }
+
+    const resolvedName = [match.name, match.admin1 || match.country_code]
+      .filter((s): s is string => typeof s === 'string' && Boolean(s.trim()))
+      .join(', ');
+
+    // 2. Decide forecast (<= 16 days ahead) vs previous-year historical (> 16 days out)
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const startParts = parseIsoDateParts(startDate)!;
+    const startUtc = Date.UTC(startParts.year, startParts.month - 1, startParts.day);
+    const diffDays = Math.round((startUtc - todayUtc) / (1000 * 60 * 60 * 24));
+
+    const endParts = parseIsoDateParts(normalizedEnd)!;
+    const endUtc = Date.UTC(endParts.year, endParts.month - 1, endParts.day);
+    const endDiffDays = Math.round((endUtc - todayUtc) / (1000 * 60 * 60 * 24));
+
+    const useForecast = diffDays >= 0 && diffDays <= 16;
+
+    if (useForecast) {
+      // Open-Meteo forecast supports up to 16 days ahead; clamp end_date if it extends past day 15
+      const maxEndUtc = todayUtc + 15 * 24 * 60 * 60 * 1000;
+      let queryEnd = normalizedEnd;
+      if (endUtc > maxEndUtc) {
+        const clamped = new Date(maxEndUtc);
+        queryEnd = `${clamped.getUTCFullYear()}-${String(clamped.getUTCMonth() + 1).padStart(2, '0')}-${String(clamped.getUTCDate()).padStart(2, '0')}`;
+      }
+      if (endDiffDays >= 0 && queryEnd >= startDate) {
+        const forecastUrl =
+          `https://api.open-meteo.com/v1/forecast` +
+          `?latitude=${encodeURIComponent(String(match.latitude))}` +
+          `&longitude=${encodeURIComponent(String(match.longitude))}` +
+          `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code` +
+          `&start_date=${encodeURIComponent(startDate)}` +
+          `&end_date=${encodeURIComponent(queryEnd)}` +
+          `&temperature_unit=fahrenheit&timezone=auto`;
+
+        const json = await fetchJsonWithTimeout(forecastUrl, signal);
+        const daily = json?.daily;
+        const highs: number[] = Array.isArray(daily?.temperature_2m_max)
+          ? daily.temperature_2m_max.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+          : [];
+        const lows: number[] = Array.isArray(daily?.temperature_2m_min)
+          ? daily.temperature_2m_min.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+          : [];
+        const probs: number[] = Array.isArray(daily?.precipitation_probability_max)
+          ? daily.precipitation_probability_max.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+          : [];
+        const codes: number[] = Array.isArray(daily?.weather_code)
+          ? daily.weather_code.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+          : [];
+
+        if (highs.length > 0 && lows.length > 0) {
+          const highF = Math.round(Math.max(...highs));
+          const lowF = Math.round(Math.min(...lows));
+          const peakProb = probs.length > 0 ? Math.round(Math.max(...probs)) : null;
+          const anyWetCode = codes.some((c: number) => describeWeatherCode(Math.round(c)).isWet);
+          const rainLikely = (peakProb !== null && peakProb >= 45) || anyWetCode;
+          const firstCondition =
+            codes.length > 0 ? describeWeatherCode(Math.round(codes[0])).condition : null;
+
+          const result: TripStopWeather = {
+            location,
+            resolvedName: resolvedName || location,
+            startDate,
+            endDate: normalizedEnd,
+            source: 'forecast',
+            highF,
+            lowF,
+            precipProbability: peakProb,
+            condition: rainLikely && firstCondition && !describeWeatherCode(Math.round(codes[0] ?? 0)).isWet
+              ? 'Rain possible'
+              : firstCondition,
+            rainLikely,
+            summary: formatCompactTripSummary(
+              resolvedName ? extractCityLabel(resolvedName) : cityLabel,
+              lowF,
+              highF,
+              rainLikely,
+              false
+            ),
+          };
+          tripStopWeatherCache.set(cacheKey, result);
+          return result;
+        }
+      }
+    }
+
+    // Historical fallback for dates > 16 days out (or in the past)
+    const refYear = Math.min(startParts.year - 1, now.getFullYear() - 1);
+    const histStart = shiftIsoDateBackOneYear(startDate, refYear);
+    const histEndYear = refYear + (endParts.year - startParts.year);
+    const histEndRaw = shiftIsoDateBackOneYear(normalizedEnd, Math.min(histEndYear, now.getFullYear() - 1));
+    const histEnd = histEndRaw && histStart && histEndRaw >= histStart ? histEndRaw : histStart;
+
+    if (!histStart || !histEnd) {
+      return fallbackResult();
+    }
+
+    const archiveUrl =
+      `https://archive-api.open-meteo.com/v1/archive` +
+      `?latitude=${encodeURIComponent(String(match.latitude))}` +
+      `&longitude=${encodeURIComponent(String(match.longitude))}` +
+      `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code` +
+      `&start_date=${encodeURIComponent(histStart)}` +
+      `&end_date=${encodeURIComponent(histEnd)}` +
+      `&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`;
+
+    const json = await fetchJsonWithTimeout(archiveUrl, signal);
+    const daily = json?.daily;
+    const highs: number[] = Array.isArray(daily?.temperature_2m_max)
+      ? daily.temperature_2m_max.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+      : [];
+    const lows: number[] = Array.isArray(daily?.temperature_2m_min)
+      ? daily.temperature_2m_min.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+      : [];
+    const precips: number[] = Array.isArray(daily?.precipitation_sum)
+      ? daily.precipitation_sum.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+      : [];
+    const codes: number[] = Array.isArray(daily?.weather_code)
+      ? daily.weather_code.filter((v: unknown): v is number => typeof v === 'number' && Number.isFinite(v))
+      : [];
+
+    if (highs.length === 0 || lows.length === 0) {
+      return fallbackResult();
+    }
+
+    const highF = Math.round(Math.max(...highs));
+    const lowF = Math.round(Math.min(...lows));
+    const wetDays = precips.filter((p: number) => p >= 0.04).length;
+    const totalDays = Math.max(1, highs.length);
+    const wetRatio = wetDays / totalDays;
+    const rainLikely = wetRatio >= 0.35;
+    const condition =
+      codes.length > 0 ? describeWeatherCode(Math.round(codes[0])).condition : null;
+
+    const result: TripStopWeather = {
+      location,
+      resolvedName: resolvedName || location,
+      startDate,
+      endDate: normalizedEnd,
+      source: 'historical',
+      highF,
+      lowF,
+      precipProbability: Math.round(wetRatio * 100),
+      condition: rainLikely ? 'Seasonal rain likely' : condition,
+      rainLikely,
+      summary: formatCompactTripSummary(
+        resolvedName ? extractCityLabel(resolvedName) : cityLabel,
+        lowF,
+        highF,
+        rainLikely,
+        true
+      ),
+    };
+    tripStopWeatherCache.set(cacheKey, result);
+    return result;
+  } catch {
+    return fallbackResult();
+  }
+}
+

@@ -19,9 +19,10 @@ function pickRandom<T>(arr: T[]): T | undefined {
 export function pickRandomOutfit(
   items: WardrobeItem[],
   constraints: Record<Category, ConstraintState>,
-  currentSelectedIds: number[] = []
+  currentSelectedIds: number[] = [],
+  pinnedItems: WardrobeItem[] = []
 ): number[] {
-  if (items.length === 0) return [];
+  if (items.length === 0 && pinnedItems.length === 0) return [];
 
   const byCategory = new Map<Category, WardrobeItem[]>();
   for (const cat of CATEGORIES) {
@@ -31,17 +32,24 @@ export function pickRandomOutfit(
     );
   }
 
+  const pinnedIds = Array.from(new Set(pinnedItems.map((it) => it.item_id)));
+  const pinnedCategories = new Set<Category>(pinnedItems.map((it) => it.category));
+
   const topsAvailable =
-    constraints.tops !== 'disabled' && (byCategory.get('tops')?.length ?? 0) > 0;
+    pinnedCategories.has('tops') ||
+    (constraints.tops !== 'disabled' && (byCategory.get('tops')?.length ?? 0) > 0);
   const currentSig =
     currentSelectedIds.length > 0 ? computeOutfitSignature(currentSelectedIds) : '';
 
   const rollOnce = (): number[] => {
-    const chosen: number[] = [];
+    const chosen: number[] = [...pinnedIds];
+    const chosenSet = new Set<number>(pinnedIds);
+
     for (const cat of CATEGORIES) {
+      if (pinnedCategories.has(cat)) continue;
       const state = constraints[cat];
       if (state === 'disabled') continue;
-      const pool = byCategory.get(cat) ?? [];
+      const pool = (byCategory.get(cat) ?? []).filter((it) => !chosenSet.has(it.item_id));
       if (pool.length === 0) continue;
 
       const isCoreBase =
@@ -52,7 +60,10 @@ export function pickRandomOutfit(
 
       if (state === 'required' || isCoreBase || Math.random() > 0.5) {
         const pick = pickRandom(pool);
-        if (pick) chosen.push(pick.item_id);
+        if (pick) {
+          chosen.push(pick.item_id);
+          chosenSet.add(pick.item_id);
+        }
       }
     }
     return chosen;

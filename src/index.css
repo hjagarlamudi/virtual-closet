@@ -200,8 +200,8 @@
   --bg-track: #1F2833;
   --bg-active: #2B3746;
   --text-primary: #F1F5F9;
-  --text-secondary: #B4C0CE;
-  --text-muted: #8E9CAE;
+  --text-secondary: #CBD5E1;
+  --text-muted: #A3B2C4;
   --border-subtle: #2A3441;
   --border-strong: #3C4A5C;
   --accent: #5B9BD5;
@@ -236,8 +236,8 @@
   --bg-track: #19243E;
   --bg-active: #243354;
   --text-primary: #EEF4FF;
-  --text-secondary: #AEBCD6;
-  --text-muted: #8A9BBB;
+  --text-secondary: #C7D3EA;
+  --text-muted: #A3B4D1;
   --border-subtle: #23304C;
   --border-strong: #34476E;
   --accent: #38BDF8;
@@ -272,8 +272,8 @@
   --bg-track: #1E2C26;
   --bg-active: #2A3D34;
   --text-primary: #F0F2EC;
-  --text-secondary: #B4C1B7;
-  --text-muted: #8E9E92;
+  --text-secondary: #C9D6CC;
+  --text-muted: #A4B5A8;
   --border-subtle: #283931;
   --border-strong: #395045;
   --accent: #7FB594;
@@ -308,8 +308,8 @@
   --bg-track: #2A221C;
   --bg-active: #392E26;
   --text-primary: #F6EFE6;
-  --text-secondary: #CBBBA8;
-  --text-muted: #A49381;
+  --text-secondary: #DDD0C0;
+  --text-muted: #BCA996;
   --border-subtle: #3A2F27;
   --border-strong: #514136;
   --accent: #D6A66E;
@@ -416,8 +416,8 @@
   --bg-track: #2A1A20;
   --bg-active: #39242C;
   --text-primary: #F7ECEF;
-  --text-secondary: #CEB4BC;
-  --text-muted: #A68A93;
+  --text-secondary: #E0CAD1;
+  --text-muted: #C1A4AE;
   --border-subtle: #3A252D;
   --border-strong: #513540;
   --accent: #D9778A;
@@ -452,8 +452,8 @@
   --bg-track: #171719;
   --bg-active: #242427;
   --text-primary: #F4F4F5;
-  --text-secondary: #B4B4BC;
-  --text-muted: #8E8E98;
+  --text-secondary: #CBCBD3;
+  --text-muted: #A8A8B3;
   --border-subtle: #242427;
   --border-strong: #38383D;
   --accent: #E4E4E7;
@@ -558,6 +558,25 @@ html {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 9999px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
 }
 
 @keyframes drawer-slide-up {

@@ -42,6 +42,7 @@ import {
 import type { LocalWeatherData } from '../lib/weather';
 import { GarmentThumbnail } from './GarmentThumbnail';
 import { ManualOutfitModal, type ManualOutfitDraft } from './ManualOutfitModal';
+import { PinButton } from './PinButton';
 import { PrepareGeminiTryOn } from './PrepareGeminiTryOn';
 
 export type SituationOption = 'casual' | 'office' | 'formal' | 'gym';
@@ -67,6 +68,9 @@ export interface OutfitBuilderTabProps {
   constraints: Record<Category, ConstraintState>;
   onConstraintsChange: (next: Record<Category, ConstraintState>) => void;
   selectedIds: number[];
+  pinnedItemIds: string[];
+  onTogglePinItem: (itemId: number) => void;
+  onClearPins: () => void;
   onSelectedIdsChange: (next: number[]) => void;
   generatedMeta: GeneratedOutfit | null;
   stylePreview: StylingPreview | null;
@@ -77,10 +81,12 @@ export interface OutfitBuilderTabProps {
     requestPrompt: string,
     activeConstraints: Record<Category, ConstraintState>,
     activeWeather: WeatherOption,
-    activeSituation: SituationOption
+    activeSituation: SituationOption,
+    mode: 'preset' | 'prompt',
+    includeUnavailable: boolean
   ) => void;
   onCancelGenerate: () => void;
-  onRandomOutfit: () => void;
+  onRandomOutfit: (includeUnavailable: boolean) => void;
   onClearOutfit: () => void;
   onGenerateTryOn: () => void;
   savedOutfits: SavedOutfit[];
@@ -158,6 +164,7 @@ const OutfitPromptForm = memo(function OutfitPromptForm({
 }: OutfitPromptFormProps) {
   const [draftPrompt, setDraftPrompt] = useState(initialPrompt);
   const draftRef = useRef(initialPrompt);
+  const hasPromptText = draftPrompt.trim().length > 0;
 
   useEffect(() => {
     if (initialPrompt !== draftRef.current) {
@@ -170,6 +177,7 @@ const OutfitPromptForm = memo(function OutfitPromptForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (!draftRef.current.trim()) return;
         onSubmitPrompt(draftRef.current);
       }}
       className="shrink-0 rounded-xl border border-subtle bg-surface p-5"
@@ -200,8 +208,9 @@ const OutfitPromptForm = memo(function OutfitPromptForm({
       <div className="mt-3 flex items-center gap-2">
         <button
           type="submit"
-          disabled={generatingOutfit}
-          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-btn-primary px-4 py-2 text-sm font-medium text-btn-primary-text transition-colors hover:bg-btn-primary-hover disabled:opacity-60 cursor-pointer md:min-h-[42px]"
+          disabled={generatingOutfit || !hasPromptText}
+          title={!hasPromptText ? 'Enter a description to generate from text' : undefined}
+          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-btn-primary px-4 py-2 text-sm font-medium text-btn-primary-text transition-colors hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:opacity-55 cursor-pointer md:min-h-[42px]"
         >
           {generatingOutfit ? (
             <>
@@ -250,6 +259,9 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
   constraints,
   onConstraintsChange,
   selectedIds,
+  pinnedItemIds,
+  onTogglePinItem,
+  onClearPins,
   onSelectedIdsChange,
   generatedMeta,
   stylePreview,
@@ -361,14 +373,23 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
     [onPromptChange, prompt]
   );
 
+  const [includeUnavailable, setIncludeUnavailable] = useState(false);
+
+  const handleGenerateFromPresets = useCallback(() => {
+    setPage(0);
+    onRunGenerate('', constraints, weather, situation, 'preset', includeUnavailable);
+  }, [onRunGenerate, constraints, weather, situation, includeUnavailable]);
+
   const handleSubmitPrompt = useCallback(
     (val: string) => {
+      const trimmed = val.trim();
       draftPromptRef.current = val;
       if (val !== prompt) onPromptChange(val);
+      if (!trimmed) return;
       setPage(0);
-      onRunGenerate(val, constraints, weather, situation);
+      onRunGenerate(trimmed, constraints, weather, situation, 'prompt', includeUnavailable);
     },
-    [prompt, onPromptChange, onRunGenerate, constraints, weather, situation]
+    [prompt, onPromptChange, onRunGenerate, constraints, weather, situation, includeUnavailable]
   );
 
   const categoryCounts = useMemo(() => {
@@ -647,7 +668,7 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleSubmitPrompt(draftPromptRef.current)}
+                      onClick={handleGenerateFromPresets}
                       className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-btn-primary px-3 text-xs font-medium text-btn-primary-text hover:bg-btn-primary-hover whitespace-nowrap sm:flex-none sm:shrink-0 md:min-h-[34px] cursor-pointer"
                     >
                       Generate
@@ -666,7 +687,7 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
 
                   <button
                     type="button"
-                    onClick={onRandomOutfit}
+                    onClick={() => onRandomOutfit(includeUnavailable)}
                     className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-lg border border-strong bg-surface px-2.5 text-xs font-medium text-primary hover:border-primary hover:bg-recessed whitespace-nowrap sm:flex-none sm:shrink-0 md:min-h-[34px] cursor-pointer"
                   >
                     <Shuffle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -674,38 +695,50 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
                   </button>
                 </div>
 
-                {/* Local Weather Toggle & Compact Badge */}
-                <div className="relative flex w-full flex-wrap items-center justify-between gap-2 pt-1.5">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={useLocalWeather}
-                    disabled={!hasSavedLocation}
-                    onClick={() => onUseLocalWeatherChange(!useLocalWeather)}
-                    className={`inline-flex min-h-[32px] items-center gap-2 text-xs font-medium transition-colors ${
-                      hasSavedLocation
-                        ? 'text-secondary hover:text-primary cursor-pointer'
-                        : 'text-muted cursor-not-allowed'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
-                        useLocalWeather && hasSavedLocation
-                          ? 'border-accent bg-accent'
-                          : 'border-strong bg-surface-hover'
+                {/* Local Weather Toggle, Include Unavailable Checkbox & Compact Badge */}
+                <div className="relative flex w-full flex-wrap items-center justify-between gap-3 pt-1.5">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={useLocalWeather}
+                      disabled={!hasSavedLocation}
+                      onClick={() => onUseLocalWeatherChange(!useLocalWeather)}
+                      className={`inline-flex min-h-[32px] items-center gap-2 text-xs font-medium transition-colors ${
+                        hasSavedLocation
+                          ? 'text-secondary hover:text-primary cursor-pointer'
+                          : 'text-muted cursor-not-allowed'
                       }`}
                     >
                       <span
-                        className={`inline-block h-2.5 w-2.5 rounded-full transition-transform ${
+                        aria-hidden="true"
+                        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border transition-colors ${
                           useLocalWeather && hasSavedLocation
-                            ? 'translate-x-3.5 bg-accent-text'
-                            : 'translate-x-0.5 bg-muted'
+                            ? 'border-accent bg-accent'
+                            : 'border-strong bg-surface-hover'
                         }`}
+                      >
+                        <span
+                          className={`inline-block h-2.5 w-2.5 rounded-full transition-transform ${
+                            useLocalWeather && hasSavedLocation
+                              ? 'translate-x-3.5 bg-accent-text'
+                              : 'translate-x-0.5 bg-muted'
+                          }`}
+                        />
+                      </span>
+                      <span>Use local weather</span>
+                    </button>
+
+                    <label className="inline-flex min-h-[32px] items-center gap-2 text-xs font-medium text-secondary cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeUnavailable}
+                        onChange={(e) => setIncludeUnavailable(e.target.checked)}
+                        className="h-3.5 w-3.5 rounded border-strong text-accent focus:ring-accent"
                       />
-                    </span>
-                    <span>Use local weather</span>
-                  </button>
+                      <span>Include unavailable items</span>
+                    </label>
+                  </div>
 
                   {!hasSavedLocation ? (
                     <span className="text-[11px] text-muted">
@@ -891,6 +924,15 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
                         )}
                         <span>{builtFeedbackLoading ? 'Reviewing...' : 'Ask AI for feedback'}</span>
                       </button>
+                      {pinnedItemIds.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={onClearPins}
+                          className="inline-flex min-h-[38px] items-center px-2 text-xs font-medium text-accent hover:underline whitespace-nowrap cursor-pointer md:min-h-[32px]"
+                        >
+                          Clear pins ({pinnedItemIds.length})
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={onClearOutfit}
@@ -953,41 +995,55 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {selectedItems.map((item) => (
-                        <div
-                          key={item.item_id}
-                          className="group relative flex flex-col overflow-hidden rounded-lg border border-subtle bg-recessed"
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onSelectedIdsChange(selectedIds.filter((id) => id !== item.item_id))
-                            }
-                            aria-label={`Remove ${formatItemLabel(item)}`}
-                            className="absolute top-1 right-1 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface/90 text-secondary opacity-90 shadow-sm transition-colors hover:bg-surface hover:text-danger-text cursor-pointer md:top-1.5 md:right-1.5 md:h-7 md:w-7"
+                      {selectedItems.map((item) => {
+                        const isPinned = pinnedItemIds.includes(String(item.item_id));
+                        return (
+                          <div
+                            key={item.item_id}
+                            className={`group relative flex flex-col overflow-hidden rounded-lg border transition-colors ${
+                              isPinned
+                                ? 'border-accent bg-accent-soft/25 ring-1 ring-accent/40'
+                                : 'border-subtle bg-recessed'
+                            }`}
                           >
-                            <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
-                          </button>
-                          <GarmentThumbnail
-                            src={item.image_file_id ? images[item.image_file_id] ?? null : null}
-                            version={
-                              item.image_file_id
-                                ? imageVersions[item.image_file_id] ?? imageCacheBustVersion
-                                : imageCacheBustVersion
-                            }
-                            alt={formatItemLabel(item)}
-                            category={item.category}
-                            subType={item.subcategory}
-                            colorFamily={item.color_family}
-                            className="aspect-[3/4] w-full"
-                          />
-                          <div className="px-2.5 py-2">
-                            <span className="line-clamp-2 text-xs font-medium leading-snug text-primary">
-                              {formatItemLabel(item)}
-                            </span>
+                            <PinButton
+                              pinned={isPinned}
+                              onToggle={() => onTogglePinItem(item.item_id)}
+                              label={formatItemLabel(item)}
+                              size="card"
+                              className="absolute top-1 left-1 z-10 md:top-1.5 md:left-1.5"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onSelectedIdsChange(selectedIds.filter((id) => id !== item.item_id))
+                              }
+                              aria-label={`Remove ${formatItemLabel(item)}`}
+                              className="absolute top-1 right-1 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-surface/90 text-secondary opacity-90 shadow-sm transition-colors hover:bg-surface hover:text-danger-text cursor-pointer md:top-1.5 md:right-1.5 md:h-7 md:w-7"
+                            >
+                              <X className="h-4 w-4 md:h-3.5 md:w-3.5" />
+                            </button>
+                            <GarmentThumbnail
+                              src={item.image_file_id ? images[item.image_file_id] ?? null : null}
+                              version={
+                                item.image_file_id
+                                  ? imageVersions[item.image_file_id] ?? imageCacheBustVersion
+                                  : imageCacheBustVersion
+                              }
+                              alt={formatItemLabel(item)}
+                              category={item.category}
+                              subType={item.subcategory}
+                              colorFamily={item.color_family}
+                              className="aspect-[3/4] w-full"
+                            />
+                            <div className="px-2.5 py-2">
+                              <span className="line-clamp-2 text-xs font-medium leading-snug text-primary">
+                                {formatItemLabel(item)}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
 
@@ -1185,12 +1241,7 @@ export const OutfitBuilderTab = memo(function OutfitBuilderTab({
             /* PAGE 3: Saved Outfits List with Up/Down Reorder, Desktop Drag, Edit, Delete, & AI Feedback */
             <div className="flex flex-1 flex-col overflow-hidden p-4 sm:p-5">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3">
-                <div>
-                  <h2 className="text-base font-semibold text-primary">Saved Outfits</h2>
-                  <p className="text-xs text-secondary">
-                    Manual outfits saved to your closet. AI generation skips these exact combos.
-                  </p>
-                </div>
+                <h2 className="text-base font-semibold text-primary">Saved Outfits</h2>
                 <button
                   type="button"
                   onClick={openBuildManualModal}

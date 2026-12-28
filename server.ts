@@ -10,6 +10,7 @@ import discoverRecommendHandler from "./api/discover/recommend.ts";
 import generateOutfitHandler from "./api/outfit/generate.ts";
 import feedbackOutfitHandler from "./api/outfit/feedback.ts";
 import stylePreviewHandler from "./api/outfit/style-preview.ts";
+import generateTripHandler from "./api/trip/generate.ts";
 import driveTokenHandler from "./api/drive-token.ts";
 import ownerLoginHandler from "./api/owner-login.ts";
 import ownerLogoutHandler from "./api/owner-logout.ts";
@@ -41,6 +42,9 @@ async function startServer() {
   });
   app.all("/api/discover/recommend", (req: Request, res: Response) => {
     void discoverRecommendHandler(req, res);
+  });
+  app.all("/api/trip/generate", (req: Request, res: Response) => {
+    void generateTripHandler(req, res);
   });
   app.all("/api/drive-token", (req: Request, res: Response) => {
     void driveTokenHandler(req, res);

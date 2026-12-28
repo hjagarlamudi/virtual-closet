@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Check, Download, ImagePlus, LogOut, Trash2, User, X } from 'lucide-react';
+import { BarChart3, Camera, Check, Download, ImagePlus, LogOut, Trash2, User, X } from 'lucide-react';
 import { formatKilobytes, processCapturedPhoto } from '../lib/imagePipeline';
 import { cacheBustUrl } from '../lib/storage';
 import {
@@ -8,6 +8,7 @@ import {
   type StyleProfile,
   type WardrobeData,
 } from '../types/closet';
+import { ClosetAnalyticsView } from './ClosetAnalyticsView';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
@@ -66,6 +67,7 @@ export function ProfileTab({
   demoMode = false,
 }: ProfileTabProps) {
   const [draft, setDraft] = useState<ProfileData>(profile);
+  const [view, setView] = useState<'profile' | 'analytics'>('profile');
   const [dirty, setDirty] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [photoBusy, setPhotoBusy] = useState<'front' | 'side' | null>(null);
@@ -216,11 +218,40 @@ export function ProfileTab({
   const frontSrc = frontFileId ? cacheBustUrl(images[frontFileId] ?? null, frontVersion) : null;
   const sideSrc = sideFileId ? cacheBustUrl(images[sideFileId] ?? null, sideVersion) : null;
 
+  if (view === 'analytics') {
+    return (
+      <ClosetAnalyticsView
+        items={wardrobe.items}
+        savedOutfits={profile.savedOutfits ?? []}
+        trips={profile.trips ?? []}
+        wishlist={profile.wishlist ?? []}
+        images={images}
+        imageVersions={imageVersions}
+        imageCacheBustVersion={imageCacheBustVersion}
+        onBack={() => setView('profile')}
+      />
+    );
+  }
+
   return (
     <form
       onSubmit={handleSave}
       className="mx-auto flex w-full max-w-6xl flex-col px-4 py-5 sm:px-6 lg:min-h-0 lg:flex-1 lg:overflow-hidden lg:px-8 lg:py-6"
     >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-xl font-semibold tracking-tight text-primary sm:text-2xl">
+          Profile
+        </h1>
+        <button
+          type="button"
+          onClick={() => setView('analytics')}
+          className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-strong bg-surface px-3.5 py-1.5 text-xs font-medium text-primary transition-colors hover:border-accent hover:bg-surface-hover cursor-pointer"
+        >
+          <BarChart3 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          <span>Closet Analytics</span>
+        </button>
+      </div>
+
       <div className="grid flex-1 grid-cols-1 gap-6 lg:min-h-0 lg:grid-cols-12 lg:items-stretch">
         {/* Left: Measurements, Style Profile, Backup, and Save Changes */}
         <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-subtle bg-surface lg:col-span-7 lg:min-h-0">

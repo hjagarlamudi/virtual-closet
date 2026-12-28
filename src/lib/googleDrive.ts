@@ -2,6 +2,7 @@ import {
   normalizeSavedOutfits,
   normalizeStyleProfile,
   normalizeSubType,
+  normalizeTrips,
   type ProfileData,
   type WardrobeData,
 } from '../types/closet';
@@ -566,6 +567,7 @@ function normalizeLoadedProfile(raw: Partial<ProfileData> | null | undefined): P
     sizing_targets: { ...empty.sizing_targets, ...(raw.sizing_targets ?? {}) },
     style_profile: normalizeStyleProfile(styleRaw),
     savedOutfits: normalizeSavedOutfits(savedOutfitsRaw),
+    trips: normalizeTrips(raw.trips),
     reference_images: {
       front_file_id: raw.reference_images?.front_file_id ?? null,
       side_file_id: raw.reference_images?.side_file_id ?? null,

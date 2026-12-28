@@ -7,9 +7,10 @@ import {
   type DiscoveryRecommendation,
   type GeneratedOutfit,
   type ProfileData,
-  type SavedOutfit,
   type StyleProfile,
   type StylingPreview,
+  type TripStop,
+  type TripSuggestedOutfit,
   type WardrobeData,
   type WardrobeItem,
   type WardrobeSummary,
@@ -555,6 +556,44 @@ export function createDemoProfile(): ProfileData {
         updatedAt: DEMO_CREATED_AT,
       },
     ],
+    trips: [
+      {
+        id: 'demo_trip_london_amsterdam',
+        name: 'London & Amsterdam Autumn Loop',
+        stops: [
+          { location: 'London, UK', startDate: '2026-10-12', endDate: '2026-10-15', notes: 'Museums & 1 nice dinner' },
+          { location: 'Amsterdam, Netherlands', startDate: '2026-10-15', endDate: '2026-10-18', notes: 'Canal walks & casual cafes' },
+        ],
+        vibe: 'Lots of walking, museums by day, 1 nice dinner, carry-on only',
+        carryOnBags: 1,
+        checkedBags: 0,
+        packedQuantities: { '1': 2 },
+        packedItemIds: ['1', '2', '4', '6', '7', '8', '9', '10', '11', '12'],
+        checkedItemIds: ['1', '6', '8', '11'],
+        suggestedOutfits: [
+          {
+            dayLabel: 'Rainy Pub Walk',
+            note: 'Waxed field jacket handles light drizzle; boots stay comfortable on cobblestones.',
+            itemIds: ['1', '4', '6', '8', '11', '12'],
+          },
+          {
+            dayLabel: 'Gallery & Market Exploring',
+            note: 'Easy mid-layer pairing under the Barbour jacket with clean sneakers for dry intervals.',
+            itemIds: ['2', '4', '6', '9', '10', '12'],
+          },
+          {
+            dayLabel: 'Smart-Casual Dinner',
+            note: 'Sharp look using the hopsack blazer packed as your dress-up anchor.',
+            itemIds: ['2', '7', '9', '11', '12'],
+          },
+          {
+            dayLabel: 'Easy Transit Layers',
+            note: 'Comfortable layered travel outfit that transitions straight into evening canal walks.',
+            itemIds: ['1', '4', '6', '8', '10'],
+          },
+        ],
+      },
+    ],
     reference_images: {
       front_file_id: null,
       side_file_id: null,
@@ -654,10 +693,16 @@ export function buildDemoOutfit(
   situation: 'casual' | 'office' | 'formal' | 'gym',
   weather: WeatherOption,
   localWeatherSummary?: string | null,
-  excludedSignatures: string[] = []
+  excludedSignatures: string[] = [],
+  pinnedItemIds: number[] = []
 ): GeneratedOutfit {
+  const pinnedSet = new Set(pinnedItemIds);
+  const pinnedItems = items.filter((it) => pinnedSet.has(it.item_id));
+  const pinnedCategories = new Set<Category>(pinnedItems.map((it) => it.category));
+
   const byCategory = (cat: Category) => items.filter((it) => it.category === cat);
   const pickPreferred = (cat: Category, preferredIds: number[], offset = 0): WardrobeItem | undefined => {
+    if (pinnedCategories.has(cat)) return undefined;
     if (constraints[cat] === 'disabled') return undefined;
     const pool = byCategory(cat);
     if (pool.length === 0) return undefined;
@@ -740,7 +785,7 @@ export function buildDemoOutfit(
   const excludedSet = new Set(excludedSignatures);
 
   const buildCandidate = (variantIdx: number): number[] => {
-    const selected: number[] = [];
+    const selected: number[] = pinnedItems.map((it) => it.item_id);
     const pushIf = (item?: WardrobeItem) => {
       if (item && !selected.includes(item.item_id)) {
         selected.push(item.item_id);
@@ -770,6 +815,7 @@ export function buildDemoOutfit(
 
     for (const cat of Object.keys(constraints) as Category[]) {
       if (
+        !pinnedCategories.has(cat) &&
         constraints[cat] === 'required' &&
         !selected.some((id) => items.find((i) => i.item_id === id)?.category === cat)
       ) {
@@ -859,3 +905,143 @@ export const DEMO_SAMPLE_BUY_CHECK = {
   gap_fit: 'Pairs with smart-casual office and evening outfits using the navy blazer and khaki chinos.',
   pairings: ['Navy Hopsack Blazer', 'Khaki Stretch Slim Chinos', 'Light Blue Oxford Button-Down'],
 };
+
+export function buildDemoTripOutfits(
+  packedItems: WardrobeItem[],
+  stops: TripStop[],
+  vibe?: string,
+  variationIndex = 0
+): TripSuggestedOutfit[] {
+  if (packedItems.length === 0) return [];
+  const byCat = (cat: Category) =>
+    packedItems.filter((it) => it.category === cat).map((it) => String(it.item_id));
+  const pickAt = (pool: string[], idx: number): string | undefined =>
+    pool.length > 0 ? pool[(idx + variationIndex) % pool.length] : undefined;
+
+  const tops = byCat('tops');
+  const mids = byCat('mid_layers');
+  const outers = byCat('outerwear');
+  const bottoms = byCat('bottoms');
+  const footwear = byCat('footwear');
+  const accessories = byCat('accessories');
+  const headwear = byCat('headwear');
+
+  const packedSet = new Set(packedItems.map((it) => String(it.item_id)));
+  const clean = (ids: Array<string | undefined>): string[] =>
+    Array.from(new Set(ids.filter((id): id is string => Boolean(id) && packedSet.has(id!))));
+
+  const stop0 = stops[0]?.location?.trim();
+  const stop1 = stops[1]?.location?.trim() || stop0;
+  const stop0Note = stops[0]?.notes?.trim();
+  const stop1Note = stops[1]?.notes?.trim() || stop0Note;
+  const vibeSuffix = vibe?.trim() ? ` · ${vibe.trim()}` : '';
+  const stop0Suffix = stop0Note ? ` (${stop0Note})` : '';
+  const stop1Suffix = stop1Note ? ` (${stop1Note})` : '';
+
+  const templates: TripSuggestedOutfit[] = [
+    {
+      dayLabel: stop0 ? `Rainy Walk in ${stop0.split(',')[0]}` : 'Rainy City Walk',
+      note: `Sample preview (Demo Mode): practical layering built from your packing list${stop0Suffix}${vibeSuffix}.`,
+      itemIds: clean([pickAt(tops, 0), pickAt(mids, 0), pickAt(outers, 0), pickAt(bottoms, 0), pickAt(footwear, 0), pickAt(accessories, 0)]),
+    },
+    {
+      dayLabel: 'Casual Daytime Exploring',
+      note: 'Sample preview (Demo Mode): versatile mix-and-match combo reusing core packed pieces.',
+      itemIds: clean([pickAt(tops, 1), pickAt(outers, 0), pickAt(bottoms, 1), pickAt(footwear, 1), pickAt(headwear, 0), pickAt(accessories, 0)]),
+    },
+    {
+      dayLabel: stop1 ? `Nice Dinner (${stop1.split(',')[0]})` : 'Smart-Casual Dinner',
+      note: `Sample preview (Demo Mode): sharpest evening combination from your current checklist${stop1Suffix}.`,
+      itemIds: clean([pickAt(tops, 1), pickAt(mids, 1), pickAt(outers, 1), pickAt(bottoms, 1), pickAt(footwear, 1), pickAt(accessories, 0)]),
+    },
+    {
+      dayLabel: 'Easy Transit & Travel',
+      note: 'Sample preview (Demo Mode): comfortable layered outfit for train, flight, or long walk days.',
+      itemIds: clean([pickAt(tops, 0), pickAt(mids, 0), pickAt(bottoms, 0), pickAt(footwear, 0)]),
+    },
+  ];
+
+  // Guarantee non-empty unique outfit combinations from whatever the user packed
+  const seen = new Set<string>();
+  const out: TripSuggestedOutfit[] = [];
+  for (const tpl of templates) {
+    if (tpl.itemIds.length === 0) continue;
+    const sig = [...tpl.itemIds].sort().join('|');
+    if (seen.has(sig)) continue;
+    seen.add(sig);
+    out.push(tpl);
+  }
+  if (out.length === 0 && packedItems.length > 0) {
+    out.push({
+      dayLabel: 'Packed Capsule Look',
+      note: 'Sample preview (Demo Mode): outfit assembled from your current packing checklist.',
+      itemIds: packedItems.slice(0, 5).map((it) => String(it.item_id)),
+    });
+  }
+  return out;
+}
+
+export function buildDemoTripPlan(
+  items: WardrobeItem[],
+  stops: TripStop[],
+  vibe?: string,
+  _carryOnBags = 1,
+  checkedBags = 0,
+  pinnedItemIds: string[] = []
+): {
+  packedItemIds: string[];
+  packedQuantities: Record<string, number>;
+  suggestedOutfits: TripSuggestedOutfit[];
+} {
+  const validSet = new Set(items.map((it) => String(it.item_id)));
+  const cleanPinned = pinnedItemIds.filter((id) => validSet.has(id));
+  const pickExisting = (preferred: string[], fallbackCat?: Category, max = 2): string[] => {
+    const picked: string[] = [];
+    for (const id of preferred) {
+      if (validSet.has(id) && !picked.includes(id)) {
+        picked.push(id);
+      }
+    }
+    if (picked.length === 0 && fallbackCat) {
+      for (const it of items) {
+        if (it.category === fallbackCat && picked.length < max) {
+          picked.push(String(it.item_id));
+        }
+      }
+    }
+    return picked;
+  };
+
+  const isChecked = checkedBags > 0;
+  const tops = pickExisting(['1', '2', '3'], 'tops', isChecked ? 3 : 2);
+  const mids = pickExisting(['4', '5'], 'mid_layers', isChecked ? 2 : 1);
+  const outers = pickExisting(['6', '7'], 'outerwear', isChecked ? 2 : 1);
+  const bottoms = pickExisting(['8', '9'], 'bottoms', 2);
+  const footwear = pickExisting(['10', '11'], 'footwear', isChecked ? 2 : 1);
+  const accessories = pickExisting(['12'], 'accessories', 1);
+
+  const packedItemIds = Array.from(
+    new Set([...cleanPinned, ...tops, ...mids, ...outers, ...bottoms, ...footwear, ...accessories])
+  ).filter((id) => validSet.has(id));
+
+  const packedQuantities: Record<string, number> = {};
+  for (const id of packedItemIds) {
+    const item = items.find((it) => String(it.item_id) === id);
+    if (item && item.quantity > 1) {
+      packedQuantities[id] = isChecked ? item.quantity : Math.min(item.quantity, 2);
+    } else {
+      packedQuantities[id] = 1;
+    }
+  }
+
+  const packedItems = packedItemIds
+    .map((id) => items.find((it) => String(it.item_id) === id))
+    .filter((it): it is WardrobeItem => Boolean(it));
+
+  return {
+    packedItemIds,
+    packedQuantities,
+    suggestedOutfits: buildDemoTripOutfits(packedItems, stops, vibe, 0),
+  };
+}
+
